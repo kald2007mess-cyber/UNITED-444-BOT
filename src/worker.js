@@ -258,7 +258,7 @@ async function update(u,env,db) {
   }
   await chooseShop(env,chat,L,db,from.id); return;
  }
- if(data==="check") { if(await gate(env,from.id)) await chooseShop(env,chat,L,db,from.id); else { const rows=[]; if(env.CHANNEL_URL) rows.push([{text:"اشترك في القناة 🌐",url:env.CHANNEL_URL,style:"primary"}]); if(env.GROUP_URL) rows.push([{text:"انضم إلى المجموعة 💬",url:env.GROUP_URL,style:"primary"}]); rows.push([{text:"لقد اشتركت ✔️",callback_data:"check",style:"success"}]); await send(env,chat,t.gate,{inline_keyboard:rows}); } return; }
+ if(data==="check") { if(await gate(env,from.id)) await chooseShop(env,chat,L,db,from.id); else await send(env,chat,t.gate,await subscriptionKeyboard(env,db)); return; }
  if(data==="shop_bot") { await home(env,db,chat,from.id); return; }
  
  if(data.startsWith("cat_")) {
@@ -280,28 +280,43 @@ async function update(u,env,db) {
  if(admin) {
   const session=await first(db,"SELECT step,target FROM admin_sessions WHERE user_id=?",from.id);
   if(session && text && !text.startsWith("/")) {
-   if(session.step==="edit_label") {
-    const b=await first(db,"SELECT callback_data FROM bot_buttons WHERE id=?",Number(session.target));
-    if(b) {
-     await run(db,"INSERT INTO button_overrides(callback_data,label) VALUES(?,?) ON CONFLICT(callback_data) DO UPDATE SET label=excluded.label",b.callback_data,text.slice(0,60));
-     await run(db,"UPDATE bot_buttons SET label=? WHERE id=?",text.slice(0,60),Number(session.target));
-    }
-    await colorChoices(env,db,chat,from.id,"edit",session.target); return;
-   }
+   let v={}; try{v=JSON.parse(session.target||"{}");}catch{}
    if(session.step==="add_label") {
-    const target=JSON.stringify({label:text.slice(0,60)});
-    await setAdminStep(db,from.id,"add_color",target);
-    return colorChoices(env,db,chat,from.id,"add",target);
+    v.label=text.slice(0,60);
+    if(v.section==="subscription") {
+     await setAdminStep(db,from.id,"add_type",JSON.stringify(v));
+     return send(env,chat,"نوع الزر؟",{inline_keyboard:[[{text:"🔗 زر يفتح رابط",callback_data:"admin_addtype_link"}],[{text:"🔘 زر عادي",callback_data:"admin_addtype_normal"}],[{text:"❌ إلغاء",callback_data:"admin_cancel"}]]});
+    }
+    v.button_type="response";
+    await setAdminStep(db,from.id,"add_target",JSON.stringify(v));
+    return send(env,chat,"📝 أرسل النص الذي سيظهر عند الضغط على الزر.");
    }
-   if(session.step==="add_response") {
-    let config={}; try { config=JSON.parse(session.target||"{}"); } catch {}
-    const label=config.label||"زر جديد";
-    const color=config.color||"blue";
-    const r=await run(db,"INSERT INTO custom_buttons(label,color,response) VALUES(?,?,?)",label,color,text.slice(0,3500));
-    const id=r.meta.last_row_id, callback="custom_"+id;
-    await run(db,"INSERT OR IGNORE INTO bot_buttons(callback_data,label,color) VALUES(?,?,?)",callback,label,color);
-    await run(db,"DELETE FROM admin_sessions WHERE user_id=?",from.id);
-    return adminPanel(env,db,chat);
+   if(session.step==="add_target") {
+    if(v.button_type==="url" && !/^https?:\\/\\//i.test(text.trim())) return send(env,chat,"⚠️ الرابط غير صحيح. أرسل رابطاً يبدأ بـ https:// أو http://.");
+    v.target=text.trim().slice(0,3500);
+    await setAdminStep(db,from.id,"add_color_pending",JSON.stringify(v));
+    return send(env,chat,"🎨 اختر لون الزر:",{inline_keyboard:[
+     [{text:"🟣 بنفسجي",callback_data:"admin_addcolor_purple"},{text:"🟢 أخضر",callback_data:"admin_addcolor_green"}],
+     [{text:"🔵 أزرق",callback_data:"admin_addcolor_blue"},{text:"⚪ أبيض",callback_data:"admin_addcolor_white"}],
+     [{text:"🔴 أحمر",callback_data:"admin_addcolor_red"}],
+     [{text:"❌ إلغاء",callback_data:"admin_cancel"}]
+    ]});
+   }
+   if(session.step==="edit_label") {
+    v.label=text.slice(0,60);
+    await setAdminStep(db,from.id,"edit_color_pending",JSON.stringify(v));
+    return send(env,chat,"🎨 اختر اللون الجديد:",{inline_keyboard:[
+     [{text:"🟣 بنفسجي",callback_data:"admin_editcolor_purple"},{text:"🟢 أخضر",callback_data:"admin_editcolor_green"}],
+     [{text:"🔵 أزرق",callback_data:"admin_editcolor_blue"},{text:"⚪ أبيض",callback_data:"admin_editcolor_white"}],
+     [{text:"🔴 أحمر",callback_data:"admin_editcolor_red"}],
+     [{text:"❌ إلغاء",callback_data:"admin_cancel"}]
+    ]});
+   }
+   if(session.step==="edit_target") {
+    if(v.button_type==="url" && !/^https?:\\/\\//i.test(text.trim())) return send(env,chat,"⚠️ الرابط غير صحيح. أرسل رابطاً يبدأ بـ https:// أو http://.");
+    v.target=text.trim().slice(0,3500);
+    await setAdminStep(db,from.id,"edit_confirm",JSON.stringify(v));
+    return send(env,chat,"راجع التعديلات قبل الحفظ:\\n\\nالاسم: "+v.label+"\\nاللون: "+v.color+"\\nالوجهة: "+v.target,{inline_keyboard:[[{text:"💾 حفظ التعديلات",callback_data:"admin_confirmedit"}],[{text:"❌ إلغاء",callback_data:"admin_cancel"}]]});
    }
   }
   if(text.startsWith("/confirm ")) {
