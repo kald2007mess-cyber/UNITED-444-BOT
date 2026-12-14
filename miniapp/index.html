@@ -53,6 +53,32 @@ h2{font-size:17px;margin:28px 8px 14px}
 body{padding-bottom:135px}
 @media(max-width:390px){.page{padding-left:16px;padding-right:16px}.pimg{height:145px}.setting{min-height:96px}.ico{width:64px;height:64px;flex-basis:64px}.nav{height:94px}.nav button{font-size:13px}}
 @media(min-width:600px){.page{max-width:720px;padding-left:24px;padding-right:24px}.pimg{height:200px}}
+/* Compact profile: fit all sections on one phone screen */
+#profile.page{padding:8px 14px 104px;min-height:100dvh;overflow-y:auto}
+#profile .profile-head{padding:5px 0 8px}
+#profile .avatar{width:76px;height:76px;border-width:2px}
+#profile .pnamebig{font-size:25px;line-height:1.1;margin:5px 0 1px}
+#profile .profile-head .sub{font-size:12px;line-height:1.25}
+#profile .idpill{font-size:12px;padding:5px 11px;margin-top:6px}
+#profile .section{font-size:12px;margin:8px 7px 5px}
+#profile .panel{border-radius:19px}
+#profile .setting{min-height:49px;padding:5px 11px;gap:10px}
+#profile .ico{width:39px;height:39px;flex:0 0 39px;border-radius:13px;font-size:19px}
+#profile .stitle{font-size:14px;line-height:1.15}
+#profile .ssub{font-size:10px;line-height:1.15;margin-top:2px}
+#profile .value,#profile .chev{font-size:12px}
+#profile .sep{margin:0 11px}
+#profile .toggle{width:48px;height:27px;flex:0 0 48px}
+#profile .toggle:after{width:21px;height:21px;top:3px;right:3px}
+#profile .toggle.off:after{right:24px}
+#profile .nav{height:76px}
+@media(max-height:760px){
+ #profile.page{padding-top:4px}
+ #profile .avatar{width:62px;height:62px}
+ #profile .setting{min-height:43px}
+ #profile .ico{width:34px;height:34px;flex-basis:34px}
+ #profile .section{margin-top:5px}
+}
 </style></head><body><div id="app" data-tab="store">
 <section id="store" class="page active"><h1>UNITED 444</h1><div class="sub">منتجات رقمية مميزة — اكتشف أحدث العروض والمنتجات.</div><div class="banner"><div class="banner-copy"><span class="tag">● عروض المتجر</span><div class="banner-title">اكتشف منتجات UNITED 444</div></div></div><div class="dots">━━━━ ● ● ●</div><div id="cats" class="chips"><button class="chip active" data-cat="all">الكل</button></div><div id="products" class="products"><div class="panel empty">جارٍ تحميل المنتجات…</div></div></section>
 <section id="orders" class="page"><div class="orders-head"><h1>الطلبات</h1><div class="sub">كل ما اشتريته وكيفية استخدامه</div></div><div id="orderList" class="panel"><div class="orderempty">جارٍ تحميل الطلبات…</div></div></section>
