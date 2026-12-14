@@ -3,5 +3,12 @@
   "name": "united-444-bot",
   "main": "src/worker.js",
   "compatibility_date": "2026-12-14",
-  "workers_dev": true
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "united-444-db",
+      "database_id": "bf92d1b4-7d92-4273-a353-5ac6d3ef0501"
+    }
+  ]
 }
