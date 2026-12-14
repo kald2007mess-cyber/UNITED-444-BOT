@@ -185,7 +185,11 @@ async function update(u,env,db) {
  if(data.startsWith("admin_")) {
   if(!admin) return;
   const parts=data.split("_"), action=parts[1], arg=parts.slice(2).join("_");
-  if(action==="home") return adminPanel(env,db,chat);\n  if(action==="section") return adminSection(env,db,chat,arg);\n  if(action==="enter") return adminEnter(env,db,chat,Number(arg));\n  if(action==="confirmedit") { const q=await first(db,"SELECT step,target FROM admin_sessions WHERE user_id=?",from.id); if(!q||q.step!=="edit_confirm") return adminPanel(env,db,chat); let v={}; try{v=JSON.parse(q.target||"{}");}catch{} const b=await first(db,"SELECT callback_data FROM bot_buttons WHERE id=?",Number(v.id)); if(b){await run(db,"INSERT INTO button_overrides(callback_data,label,color) VALUES(?,?,?) ON CONFLICT(callback_data) DO UPDATE SET label=excluded.label,color=excluded.color",b.callback_data,v.label,v.color); await run(db,"UPDATE bot_buttons SET label=?,color=? WHERE id=?",v.label,v.color,Number(v.id));} await run(db,"DELETE FROM admin_sessions WHERE user_id=?",from.id); return adminPick(env,db,chat,Number(v.id));}\n  if(action==="cancel") { await run(db,"DELETE FROM admin_sessions WHERE user_id=?",from.id); return adminPanel(env,db,chat); }
+  if(action==="home") return adminPanel(env,db,chat);
+  if(action==="section") return adminSection(env,db,chat,arg);
+  if(action==="enter") return adminEnter(env,db,chat,Number(arg));
+  if(action==="confirmedit") { const q=await first(db,"SELECT step,target FROM admin_sessions WHERE user_id=?",from.id); if(!q||q.step!=="edit_confirm") return adminPanel(env,db,chat); let v={}; try{v=JSON.parse(q.target||"{}");}catch{} const b=await first(db,"SELECT callback_data FROM bot_buttons WHERE id=?",Number(v.id)); if(b){await run(db,"INSERT INTO button_overrides(callback_data,label,color) VALUES(?,?,?) ON CONFLICT(callback_data) DO UPDATE SET label=excluded.label,color=excluded.color",b.callback_data,v.label,v.color); await run(db,"UPDATE bot_buttons SET label=?,color=? WHERE id=?",v.label,v.color,Number(v.id));} await run(db,"DELETE FROM admin_sessions WHERE user_id=?",from.id); return adminPick(env,db,chat,Number(v.id));}
+  if(action==="cancel") { await run(db,"DELETE FROM admin_sessions WHERE user_id=?",from.id); return adminPanel(env,db,chat); }
   if(action==="pick") return adminPick(env,db,chat,Number(arg));
   if(action==="add") { await setAdminStep(db,from.id,"add_label"); return send(env,chat,"✏️ أرسل اسم الزر الجديد مع الإيموجي الذي تريده."); }
   if(action==="edit") { await setAdminStep(db,from.id,"edit_label",arg); return send(env,chat,"✏️ أرسل الاسم الجديد للزر مع الإيموجي."); }
@@ -194,7 +198,8 @@ async function update(u,env,db) {
    if(b) { await run(db,"UPDATE bot_buttons SET deleted=1 WHERE id=?",Number(arg)); await run(db,"INSERT INTO button_overrides(callback_data,deleted) VALUES(?,1) ON CONFLICT(callback_data) DO UPDATE SET deleted=1",b.callback_data); }
    return adminPanel(env,db,chat);
   }
-  if(action==="editcolor") { const q=await first(db,"SELECT step,target FROM admin_sessions WHERE user_id=?",from.id); if(!q||q.step!=="edit_color_pending") return adminPanel(env,db,chat); let v={}; try{v=JSON.parse(q.target||"{}");}catch{} v.color=arg; await setAdminStep(db,from.id,"edit_confirm",JSON.stringify(v)); return send(env,chat,"تأكيد التعديل؟\\n\\nالاسم الجديد: "+v.label+"\\nاللون: "+v.color,{inline_keyboard:[[{text:"✅ تأكيد التعديل",callback_data:"admin_confirmedit"}],[{text:"❌ إلغاء",callback_data:"admin_cancel"}]]}); }\n  if(action==="color") {
+  if(action==="editcolor") { const q=await first(db,"SELECT step,target FROM admin_sessions WHERE user_id=?",from.id); if(!q||q.step!=="edit_color_pending") return adminPanel(env,db,chat); let v={}; try{v=JSON.parse(q.target||"{}");}catch{} v.color=arg; await setAdminStep(db,from.id,"edit_confirm",JSON.stringify(v)); return send(env,chat,"تأكيد التعديل؟\\n\\nالاسم الجديد: "+v.label+"\\nاللون: "+v.color,{inline_keyboard:[[{text:"✅ تأكيد التعديل",callback_data:"admin_confirmedit"}],[{text:"❌ إلغاء",callback_data:"admin_cancel"}]]}); }
+  if(action==="color") {
    const colors={purple:"purple",green:"green",blue:"blue",white:"white",red:"red"};
    const color=colors[arg]; if(!color) return adminPanel(env,db,chat);
    const s=await first(db,"SELECT step,target FROM admin_sessions WHERE user_id=?",from.id);
