@@ -72,12 +72,13 @@ async function adminPanel(env,db,chat) {
   [{text:"🏠 الواجهة الرئيسية",callback_data:"admin_section_main"}],
   [{text:"🌐 واجهة اللغة",callback_data:"admin_section_language"}],
   [{text:"📣 واجهة الاشتراك",callback_data:"admin_section_subscription"}],
-  [{text:"🎁 واجهة العروض",callback_data:"admin_section_offers"}]
+  [{text:"🎁 واجهة العروض",callback_data:"admin_section_offers"}],
+  [{text:"➕ إضافة زر جديد",callback_data:"admin_add"}]
  ]});
 }
 async function adminSection(env,db,chat,section) {
  const defs={
-  main:{title:"🏠 أزرار الواجهة الرئيسية",where:"callback_data LIKE 'home_%'"},
+  main:{title:"🏠 أزرار الواجهة الرئيسية وكل شاشاتها",where:"callback_data LIKE 'home_%' OR callback_data LIKE 'cat_%' OR callback_data LIKE 'buy_%' OR callback_data='shop_bot'"},
   language:{title:"🌐 أزرار واجهة اللغة",where:"callback_data LIKE 'lang_%'"},
   subscription:{title:"📣 أزرار واجهة الاشتراك",where:"callback_data='check' OR callback_data LIKE 'url:%'"},
   offers:{title:"🎁 أزرار واجهة العروض",where:"callback_data='home_announcements' OR callback_data LIKE 'custom_%'"}
