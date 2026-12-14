@@ -18,9 +18,9 @@ const run = (db, sql, ...a) => db.prepare(sql).bind(...a).run();
 const first = (db, sql, ...a) => db.prepare(sql).bind(...a).first();
 const all = (db, sql, ...a) => db.prepare(sql).bind(...a).all();
 const T = {
-ar:{shop:"🛍️ التسوق",wallet:"👛 المحفظة",orders:"📦 طلباتي",verify:"🔎 التحقق",ref:"👥 برنامج الإحالة",support:"💬 الدعم",language:"🌐 اللغة",welcome:"💜 مرحباً بك في UNITED 444\nمتجر المنتجات الرقمية. يتم التسليم بعد تأكيد الدفع.\n\nاختر اللغة:",gate:"📣 انضم إلى قناتنا ومجموعتنا ثم اضغط «تحققت من الاشتراك».",home:"💜 مرحباً بك في UNITED 444\nرصيدك: BAL USD\nاختر ما تريد:",empty:"لا توجد منتجات متاحة حالياً.",none:"ليس لديك طلبات حتى الآن.",wallet:"👛 رصيدك الحالي: BAL USD",orders:"📦 طلباتك:",paid:"تم تأكيد الدفع للطلب #",support:"للدعم، تواصل مع إدارة المتجر أو الوسيط.",lang:"اختر اللغة:",mediator:"الوسيط غير محدد حالياً. تواصل مع الدعم."},
-en:{shop:"🛍️ Shop",wallet:"👛 Wallet",orders:"📦 My orders",verify:"🔎 Verify",ref:"👥 Referral",support:"💬 Support",language:"🌐 Language",welcome:"💜 Welcome to UNITED 444\nDigital products. Delivery follows payment confirmation.\n\nChoose your language:",gate:"📣 Join our channel and group, then tap “I joined”.",home:"💜 Welcome to UNITED 444\nBalance: BAL USD\nChoose an action:",empty:"No products available yet.",none:"You have no orders yet.",wallet:"👛 Your balance: BAL USD",orders:"📦 Your orders:",paid:"Payment confirmed for order #",support:"Contact store support or the mediator.",lang:"Choose your language:",mediator:"Mediator is not configured. Contact support."},
-ru:{shop:"🛍️ Магазин",wallet:"👛 Кошелёк",orders:"📦 Заказы",verify:"🔎 Проверка",ref:"👥 Приглашения",support:"💬 Поддержка",language:"🌐 Язык",welcome:"💜 Добро пожаловать в UNITED 444\nЦифровые товары. Выдача после подтверждения оплаты.\n\nВыберите язык:",gate:"📣 Вступите в канал и группу, затем нажмите «Я вступил».",home:"💜 Добро пожаловать в UNITED 444\nБаланс: BAL USD\nВыберите действие:",empty:"Товаров пока нет.",none:"У вас пока нет заказов.",wallet:"👛 Ваш баланс: BAL USD",orders:"📦 Ваши заказы:",paid:"Оплата заказа #",support:"Обратитесь в поддержку магазина или к посреднику.",lang:"Выберите язык:",mediator:"Посредник не настроен. Свяжитесь с поддержкой."}
+ar:{shop:"🛍️ التسوق",wallet:"👛 المحفظة",orders:"📦 طلباتي",verify:"🔎 التحقق",ref:"👥 برنامج الإحالة",support:"💬 الدعم / الإعلانات",language:"🌐 اللغة",methods:"💳 مجموعة الطرق",mini:"📱 التطبيق المصغر",welcome:"مرحبًا بك في @UNITED 444\n\nمنتجات رقمية مميزة بأفضل الأسعار - توصيل سريع وآمن وآلي بالكامل.\n\nبدايةً، يرجى اختيار لغتك:",gate:"📣 خطوة واحدة قبل المتابعة\n\nانضم إلى قناتنا ومجموعتنا - هناك ستجد إعلانات الإصدارات الجديدة وإعادة التخزين والدعم. يستغرق الأمر بضع ثوانٍ ويفتح لك كل شيء.",choose:"كيف تفضل التسوق؟\n\nكلاهما يعملان بنفس الطريقة ويشتركان في رصيد واحد وسجل طلبات واحد - اختر ما يناسبك. يمكنك التبديل في أي وقت من ملفك الشخصي.\n\nهنا في البوت - كل شيء بأزرار، لا شيء آخر لفتحه.\n\nفي التطبيق المصغر - واجهة متجر كاملة مع صور.",home:"مرحبًا بك في @UNITED 444\n\nمنتجات رقمية مميزة بأفضل الأسعار - توصيل سريع وآمن وآلي بالكامل.\n\nالرصيد: BAL دولار أمريكي\n\nاختر إجراءً أدناه.\n\nمتوفر الآن\n\n(بعدين نضيف عروض هنا)\n\nانقر على \"التسوق\" أدناه للشراء من خلال البوت، أو افتح التطبيق المصغر.",empty:"لا توجد منتجات متاحة حالياً.",none:"ليس لديك طلبات حتى الآن.",wallet:"👛 رصيدك الحالي: BAL USD",orders:"📦 طلباتك:",paid:"تم تأكيد الدفع للطلب #",support:"للدعم والإعلانات، تواصل مع إدارة المتجر أو الوسيط.",lang:"اختر اللغة:",mediator:"الوسيط غير محدد حالياً. تواصل مع الدعم."},
+en:{shop:"🛍️ Shop",wallet:"👛 Wallet",orders:"📦 My orders",verify:"🔎 Verify",ref:"👥 Referral",support:"💬 Support / Announcements",language:"🌐 Language",methods:"💳 Payment methods",mini:"📱 Mini app",welcome:"Welcome to @UNITED 444\n\nFeatured digital products at great prices — fast, secure and fully automated delivery.\n\nFirst, please choose your language:",gate:"📣 One step before continuing\n\nJoin our channel and group for new release announcements, restocks and support. It only takes a few seconds.",choose:"How would you like to shop?\n\nBoth options share the same balance and order history. You can switch at any time.\n\nHere in the bot — everything works with buttons.\n\nIn the mini app — a full store interface with images.",home:"Welcome to @UNITED 444\n\nFeatured digital products at great prices — fast, secure and fully automated delivery.\n\nBalance: BAL USD\n\nChoose an action below.\n\nAvailable now\n\n(Offers will be added here later)\n\nTap Shop below to buy through the bot, or open the mini app.",empty:"No products available yet.",none:"You have no orders yet.",wallet:"👛 Your balance: BAL USD",orders:"📦 Your orders:",paid:"Payment confirmed for order #",support:"Contact store support or the mediator.",lang:"Choose your language:",mediator:"Mediator is not configured. Contact support."},
+ru:{shop:"🛍️ Магазин",wallet:"👛 Кошелёк",orders:"📦 Заказы",verify:"🔎 Проверка",ref:"👥 Приглашения",support:"💬 Поддержка / объявления",language:"🌐 Язык",methods:"💳 Способы оплаты",mini:"📱 Мини-приложение",welcome:"Добро пожаловать в @UNITED 444\n\nОтличные цифровые товары по выгодным ценам — быстрая, безопасная и автоматизированная доставка.\n\nСначала выберите язык:",gate:"📣 Один шаг перед продолжением\n\nПодпишитесь на наш канал и группу, чтобы получать новости о релизах, пополнениях и поддержке.",choose:"Как вы предпочитаете делать покупки?\n\nОба варианта используют общий баланс и историю заказов. Вы можете переключаться в любое время.\n\nЗдесь, в боте — всё работает с помощью кнопок.\n\nВ мини-приложении — полноценный магазин с изображениями.",home:"Добро пожаловать в @UNITED 444\n\nОтличные цифровые товары по выгодным ценам — быстрая и безопасная доставка.\n\nБаланс: BAL USD\n\nВыберите действие ниже.\n\nДоступно сейчас\n\n(Предложения добавим позже)\n\nНажмите «Магазин», чтобы покупать через бота, или откройте мини-приложение.",empty:"Товаров пока нет.",none:"У вас пока нет заказов.",wallet:"👛 Ваш баланс: BAL USD",orders:"📦 Ваши заказы:",paid:"Оплата заказа #",support:"Свяжитесь с поддержкой магазина или посредником.",lang:"Выберите язык:",mediator:"Посредник не настроен. Свяжитесь с поддержкой."}
 };
 async function send(env, chat, text, markup) {
  const previous = await first(env.DB,"SELECT message_id FROM chat_messages WHERE chat_id=?",chat).catch(()=>null);
@@ -34,7 +34,8 @@ async function member(env, chat, uid) {
  try { const x=await tg(env,"getChatMember",{chat_id:chat,user_id:uid}); return ["creator","administrator","member"].includes(x.status); } catch { return false; }
 }
 async function gate(env,uid) { return !!(env.CHANNEL_ID && env.GROUP_ID && await member(env,env.CHANNEL_ID,uid) && await member(env,env.GROUP_ID,uid)); }
-function kb(L) { const x=T[L]||T.ar; return {keyboard:[[x.shop,x.wallet],[x.orders,x.verify],[x.ref,x.support],[x.language]],resize_keyboard:true}; }
+function kb(L) { const x=T[L]||T.ar; return {keyboard:[[x.shop,x.mini],[x.wallet,x.verify],[x.methods,x.support],[x.ref,x.language]],resize_keyboard:true}; }
+async function chooseShop(env,chat,L) { const x=T[L]||T.ar; return send(env,chat,x.choose,{inline_keyboard:[[{text:"🟢 هنا في البوت (متوفر)",callback_data:"shop_bot"}],[{text:"🔴 في التطبيق المصغر (قريباً)",callback_data:"shop_mini"}]]}); }
 async function home(env,db,chat,uid) {
  const u=await first(db,"SELECT balance,language FROM users WHERE id=?",uid); const L=u?.language||"ar";
  await send(env,chat,(T[L]||T.ar).home.replace("BAL",Number(u?.balance||0).toFixed(2)),kb(L));
@@ -48,7 +49,7 @@ async function update(u,env,db) {
  await run(db,"INSERT INTO users(id,username,first_name,referred_by) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET username=excluded.username,first_name=excluded.first_name",from.id,from.username||null,from.first_name||"",start?.[1]&&Number(start[1])!==from.id?Number(start[1]):null);
  let user=await first(db,"SELECT language,balance FROM users WHERE id=?",from.id), L=user?.language||"ar", t=T[L]||T.ar;
  if(start) {
-  await send(env,chat,T.ar.welcome,{inline_keyboard:[[{text:"العربية 🇩🇿",callback_data:"lang_ar"},{text:"English 🇬🇧",callback_data:"lang_en"},{text:"Русский 🇷🇺",callback_data:"lang_ru"}]]}); return;
+  await send(env,chat,T.ar.welcome,{inline_keyboard:[[{text:"العربية 🇩🇿",callback_data:"lang_ar"}],[{text:"English 🇬🇧",callback_data:"lang_en"}],[{text:"Русский 🇷🇺",callback_data:"lang_ru"}]]}); return;
  }
  if(/^lang_(ar|en|ru)$/.test(data)) {
   L=data.slice(5); await run(db,"UPDATE users SET language=? WHERE id=?",L,from.id); t=T[L];
@@ -57,9 +58,11 @@ async function update(u,env,db) {
    if(env.GROUP_URL) rows.push([{text:"انضم إلى المجموعة 💬",url:env.GROUP_URL}]);
    rows.push([{text:"تحققت من الاشتراك ✔️",callback_data:"check"}]); await send(env,chat,t.gate,{inline_keyboard:rows}); return;
   }
-  await home(env,db,chat,from.id); return;
+  await chooseShop(env,chat,L); return;
  }
- if(data==="check") { if(await gate(env,from.id)) await home(env,db,chat,from.id); else await send(env,chat,t.gate); return; }
+ if(data==="check") { if(await gate(env,from.id)) await chooseShop(env,chat,L); else { const rows=[]; if(env.CHANNEL_URL) rows.push([{text:"اشترك في القناة 🌐",url:env.CHANNEL_URL}]); if(env.GROUP_URL) rows.push([{text:"انضم إلى المجموعة 💬",url:env.GROUP_URL}]); rows.push([{text:"لقد اشتركت ✔️",callback_data:"check"}]); await send(env,chat,t.gate,{inline_keyboard:rows}); } return; }
+ if(data==="shop_bot") { await home(env,db,chat,from.id); return; }
+ if(data==="shop_mini") return send(env,chat,"🔴 التطبيق المصغر قريباً.");
  if(data.startsWith("cat_")) {
   const ps=await all(db,"SELECT id,name,description,price FROM products WHERE category_id=? AND active=1 ORDER BY id",Number(data.slice(4)));
   if(!ps.results?.length) return send(env,chat,t.empty);
@@ -110,12 +113,14 @@ async function update(u,env,db) {
   const rows=[]; if(env.CHANNEL_URL) rows.push([{text:"اشترك في القناة 🌐",url:env.CHANNEL_URL}]); if(env.GROUP_URL) rows.push([{text:"انضم إلى المجموعة 💬",url:env.GROUP_URL}]); rows.push([{text:"تحققت من الاشتراك ✔️",callback_data:"check"}]);
   return send(env,chat,t.gate,{inline_keyboard:rows});
  }
+ if(text===t.mini) return send(env,chat,"🔴 التطبيق المصغر قريباً.");
+ if(text===t.methods) return send(env,chat,"💳 طرق الدفع المعتمدة حالياً: الدفع اليدوي عبر وسيط. لن يتم التسليم قبل تأكيد الدفع.");
  if(text===t.shop) { const r=await db.prepare("SELECT c.id,c.name_ar,COUNT(p.id) n FROM categories c JOIN products p ON p.category_id=c.id WHERE p.active=1 GROUP BY c.id ORDER BY c.id").all(); if(!r.results?.length) return send(env,chat,t.empty); return send(env,chat,"🛍️ اختر فئة المنتجات:",{inline_keyboard:r.results.map(c=>[{text:"🟢 "+c.name_ar+" ("+c.n+")",callback_data:"cat_"+c.id}])}); }
  if(text===t.wallet) { const x=await first(db,"SELECT balance FROM users WHERE id=?",from.id); await send(env,chat,t.wallet.replace("BAL",Number(x?.balance||0).toFixed(2))); const r=await all(db,"SELECT amount,kind,note,created_at FROM transactions WHERE user_id=? ORDER BY id DESC LIMIT 8",from.id); if(r.results?.length) await send(env,chat,r.results.map(x=>(x.kind==="credit"?"➕":"➖")+" "+x.amount+" USD — "+x.note+" ("+x.created_at+")").join("\n")); return; }
  if(text===t.orders||text===t.verify) { const r=await db.prepare("SELECT o.id,o.total,o.status,p.name FROM orders o JOIN products p ON p.id=o.product_id WHERE o.user_id=? ORDER BY o.id DESC LIMIT 15").bind(from.id).all(); return send(env,chat,r.results?.length?r.results.map(o=>"#"+o.id+" · "+o.name+"\n"+o.total+" USD · "+o.status).join("\n"):t.none); }
  if(text===t.ref) { const n=await first(db,"SELECT COUNT(*) n FROM users WHERE referred_by=?",from.id); return send(env,chat,"🔗 رابط دعوتك:\nhttps://t.me/"+env.BOT_USERNAME+"?start=ref_"+from.id+"\n\nعدد المدعوين: "+(n?.n||0)); }
  if(text===t.support) return send(env,chat,t.support);
- if(text===t.language) return send(env,chat,t.lang,{inline_keyboard:[[{text:"العربية 🇩🇿",callback_data:"lang_ar"},{text:"English 🇬🇧",callback_data:"lang_en"},{text:"Русский 🇷🇺",callback_data:"lang_ru"}]]});
+ if(text===t.language) return send(env,chat,t.lang,{inline_keyboard:[[{text:"العربية 🇩🇿",callback_data:"lang_ar"}],[{text:"English 🇬🇧",callback_data:"lang_en"}],[{text:"Русский 🇷🇺",callback_data:"lang_ru"}]]});
 }
 export default {
  async fetch(request,env) {
