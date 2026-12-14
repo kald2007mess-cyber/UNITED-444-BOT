@@ -76,8 +76,6 @@ async function chooseShop(env,chat,L,db,uid) { return home(env,db,chat,uid); }
 async function home(env,db,chat,uid) {
  const u=await first(db,"SELECT balance,language FROM users WHERE id=?",uid); const L=u?.language||"ar";
  const markup=kb(L);
- const custom=await all(db,"SELECT id,label,color FROM custom_buttons WHERE active=1 AND section='main' ORDER BY id");
- for(const b of (custom.results||[])) markup.inline_keyboard.push([{text:b.label,callback_data:"custom_"+b.id,style:telegramStyle(b.color)}]);
  await send(env,chat,(T[L]||T.ar).home.replace("BAL",Number(u?.balance||0).toFixed(2)),markup);
 }
 async function update(u,env,db) {
