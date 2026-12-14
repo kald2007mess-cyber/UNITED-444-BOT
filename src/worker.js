@@ -12,10 +12,12 @@ const schema = [
 "CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, product_id INTEGER NOT NULL, quantity INTEGER NOT NULL DEFAULT 1, total REAL NOT NULL, status TEXT NOT NULL DEFAULT 'pending_payment', created_at TEXT DEFAULT CURRENT_TIMESTAMP, paid_at TEXT, delivered_at TEXT)",
 "CREATE TABLE IF NOT EXISTS transactions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, amount REAL NOT NULL, kind TEXT NOT NULL, note TEXT DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
 "CREATE TABLE IF NOT EXISTS chat_messages (chat_id INTEGER PRIMARY KEY, message_id INTEGER NOT NULL)",
+"CREATE TABLE IF NOT EXISTS admin_product_drafts (admin_id INTEGER PRIMARY KEY, category TEXT NOT NULL, image_file_id TEXT, name TEXT, duration TEXT, price REAL, step TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
 ];
 async function init(db) {
  for (const sql of schema) await db.prepare(sql).run();
  await db.prepare("ALTER TABLE products ADD COLUMN image_url TEXT").run().catch(()=>{});
+ await db.prepare("ALTER TABLE products ADD COLUMN image_file_id TEXT").run().catch(()=>{});
 }
 async function isAdmin(env,uid) { return Boolean(env.ADMIN_ID) && Number(env.ADMIN_ID)===Number(uid); }
 const run = (db, sql, ...a) => db.prepare(sql).bind(...a).run();
@@ -30,6 +32,13 @@ async function send(env, chat, text, markup) {
  const previous = await first(env.DB,"SELECT message_id FROM chat_messages WHERE chat_id=?",chat).catch(()=>null);
  if(previous?.message_id) await tg(env,"deleteMessage",{chat_id:chat,message_id:previous.message_id}).catch(()=>{});
  const sent = await tg(env,"sendMessage",{chat_id:chat,text:text,reply_markup:markup});
+ await run(env.DB,"INSERT INTO chat_messages(chat_id,message_id) VALUES(?,?) ON CONFLICT(chat_id) DO UPDATE SET message_id=excluded.message_id",chat,sent.message_id);
+ return sent;
+}
+async function sendPhotoMessage(env,chat,photo,caption,markup) {
+ const previous=await first(env.DB,"SELECT message_id FROM chat_messages WHERE chat_id=?",chat).catch(()=>null);
+ if(previous?.message_id) await tg(env,"deleteMessage",{chat_id:chat,message_id:previous.message_id}).catch(()=>{});
+ const sent=await tg(env,"sendPhoto",{chat_id:chat,photo,caption,reply_markup:markup});
  await run(env.DB,"INSERT INTO chat_messages(chat_id,message_id) VALUES(?,?) ON CONFLICT(chat_id) DO UPDATE SET message_id=excluded.message_id",chat,sent.message_id);
  return sent;
 }
@@ -101,7 +110,79 @@ async function update(u,env,db,origin) {
  await run(db,"INSERT INTO users(id,username,first_name,referred_by) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET username=excluded.username,first_name=excluded.first_name",from.id,from.username||null,from.first_name||"",start?.[1]&&Number(start[1])!==from.id?Number(start[1]):null);
  let user=await first(db,"SELECT language,balance FROM users WHERE id=?",from.id), L=user?.language||"ar", t=T[L]||T.ar;
  const admin=await isAdmin(env,from.id);
- 
+
+  if(admin && text==="/admin") {
+   await run(db,"DELETE FROM admin_product_drafts WHERE admin_id=?",from.id);
+   return send(env,chat,"🛠️ لوحة إدارة المنتجات\\nاختر اللعبة التي تريد إضافة منتج إليها:",{inline_keyboard:[
+    [{text:"PUBG ببجي",callback_data:"adm_game_pubg"}],
+    [{text:"Free Fire فري فاير",callback_data:"adm_game_freefire"}],
+    [{text:"Blood Strike بلود سترايك",callback_data:"adm_game_bloodstrike"}]
+   ]});
+  }
+  if(admin && data.startsWith("adm_")) {
+   if(data.startsWith("adm_game_")) {
+    const key=data.slice(9), names={pubg:"ببجي",freefire:"فري فاير",bloodstrike:"بلود سترايك"};
+    if(!names[key]) return send(env,chat,"اللعبة غير معروفة.");
+    await run(db,"INSERT INTO admin_product_drafts(admin_id,category,step) VALUES(?,?,?) ON CONFLICT(admin_id) DO UPDATE SET category=excluded.category,image_file_id=NULL,name=NULL,duration=NULL,price=NULL,step=excluded.step,created_at=CURRENT_TIMESTAMP",from.id,names[key],"photo");
+    return send(env,chat,"🎮 الفئة: "+names[key]+"\\n\\nأرسل الآن صورة المنتج.");
+   }
+   if(data==="adm_title_vip") {
+    const d=await first(db,"SELECT * FROM admin_product_drafts WHERE admin_id=?",from.id);
+    if(!d||d.step!=="title") return send(env,chat,"انتهت هذه الخطوة. ابدأ من /admin.");
+    await run(db,"UPDATE admin_product_drafts SET name=?,step='duration' WHERE admin_id=?","مفتاح VIP",from.id);
+    return send(env,chat,"اختر مدة المنتج:",{inline_keyboard:[
+     [{text:"يوم",callback_data:"adm_duration_day"}],
+     [{text:"أسبوع",callback_data:"adm_duration_week"}],
+     [{text:"شهر",callback_data:"adm_duration_month"}]
+    ]});
+   }
+   if(data.startsWith("adm_duration_")) {
+    const d=await first(db,"SELECT * FROM admin_product_drafts WHERE admin_id=?",from.id);
+    const durations={day:"يوم",week:"أسبوع",month:"شهر"},duration=durations[data.slice(13)];
+    if(!d||d.step!=="duration"||!duration) return send(env,chat,"انتهت هذه الخطوة. ابدأ من /admin.");
+    await run(db,"UPDATE admin_product_drafts SET duration=?,step='price' WHERE admin_id=?",duration,from.id);
+    return send(env,chat,"أرسل سعر المنتج بالدولار، مثال: 1.00$");
+   }
+   if(data==="adm_publish") {
+    const d=await first(db,"SELECT * FROM admin_product_drafts WHERE admin_id=?",from.id);
+    if(!d||d.step!=="confirm"||!d.image_file_id||!d.price) return send(env,chat,"لا توجد معاينة جاهزة للنشر.");
+    await run(db,"INSERT OR IGNORE INTO categories(name_ar) VALUES(?)",d.category);
+    const cat=await first(db,"SELECT id FROM categories WHERE name_ar=?",d.category);
+    const desc="المدة: "+d.duration;
+    const r=await run(db,"INSERT INTO products(category_id,name,description,price,delivery_text,active,image_file_id) VALUES(?,?,?,?,?,1,?)",cat.id,d.name,desc,d.price,"",d.image_file_id);
+    const productId=r.meta.last_row_id;
+    await run(db,"UPDATE products SET image_url=? WHERE id=?","/product-image/"+productId,productId);
+    await run(db,"DELETE FROM admin_product_drafts WHERE admin_id=?",from.id);
+    return send(env,chat,"✅ تم نشر المنتج بنجاح!\\nرقم المنتج: #"+productId+"\\nالفئة: "+d.category+"\\nسيظهر الآن في تبويب "+d.category+".");
+   }
+   if(data==="adm_cancel") {
+    await run(db,"DELETE FROM admin_product_drafts WHERE admin_id=?",from.id);
+    return send(env,chat,"تم إلغاء إضافة المنتج.");
+   }
+  }
+  if(admin && m?.photo?.length) {
+   const d=await first(db,"SELECT * FROM admin_product_drafts WHERE admin_id=?",from.id);
+   if(d?.step==="photo") {
+    const photo=m.photo[m.photo.length-1];
+    await run(db,"UPDATE admin_product_drafts SET image_file_id=?,step='title' WHERE admin_id=?",photo.file_id,from.id);
+    return send(env,chat,"تم استلام الصورة. اختر عنوان المنتج:",{inline_keyboard:[[{text:"مفتاح VIP",callback_data:"adm_title_vip"}]]});
+   }
+  }
+  if(admin && text && !text.startsWith("/")) {
+   const d=await first(db,"SELECT * FROM admin_product_drafts WHERE admin_id=?",from.id);
+   if(d?.step==="price") {
+    const normalized=text.trim().replace(/\\s/g,"").replace(/\\$/,"").replace(",",".");
+    if(!/^\\d+(?:\\.\\d{1,2})?$/.test(normalized)||!Number.isFinite(Number(normalized))||Number(normalized)<=0) return send(env,chat,"السعر غير صالح. أرسل مثلاً: 1.00$");
+    const price=Number(normalized);
+    await run(db,"UPDATE admin_product_drafts SET price=?,step='confirm' WHERE admin_id=?",price,from.id);
+    const updated=await first(db,"SELECT * FROM admin_product_drafts WHERE admin_id=?",from.id);
+    const caption="معاينة المنتج\\n\\nالفئة: "+updated.category+"\\nالعنوان: "+updated.name+"\\nالمدة: "+updated.duration+"\\nالسعر: "+price.toFixed(2)+"$\\n\\nهل تريد نشره؟";
+    return sendPhotoMessage(env,chat,updated.image_file_id,caption,{inline_keyboard:[
+     [{text:"🟢 نشر",callback_data:"adm_publish"},{text:"🔴 إلغاء",callback_data:"adm_cancel"}]
+    ]});
+   }
+  }
+
   if(data.startsWith("home_")) {
    const key=data.slice(5);
    if(key==="mini") return send(env,chat,"📱 افتح متجر UNITED 444 من الزر التالي.",appUrl?{inline_keyboard:[[{text:"فتح المتجر",web_app:{url:appUrl}}]]}:undefined);
@@ -258,6 +339,19 @@ export default {
     headers:request.headers
    });
    return env.ASSETS.fetch(assetRequest);
+  }
+  const productImage=url.pathname.match(/^\\/product-image\\/(\\d+)$/);
+  if(request.method==="GET" && productImage) {
+   if(!env.DB||!env.BOT_TOKEN) return new Response("Not found",{status:404});
+   try {
+    await init(env.DB);
+    const p=await first(env.DB,"SELECT image_file_id FROM products WHERE id=? AND active=1",Number(productImage[1]));
+    if(!p?.image_file_id) return new Response("Not found",{status:404});
+    const file=await tg(env,"getFile",{file_id:p.image_file_id});
+    const imageResponse=await fetch("https://api.telegram.org/file/bot"+env.BOT_TOKEN+"/"+file.file_path);
+    if(!imageResponse.ok) return new Response("Image unavailable",{status:502});
+    return new Response(imageResponse.body,{headers:{"content-type":imageResponse.headers.get("content-type")||"image/jpeg","cache-control":"public, max-age=3600"}});
+   } catch(e) { console.error("Product image error",e); return new Response("Image unavailable",{status:502}); }
   }
   if(url.pathname.startsWith("/api/")) {
    if(!env.DB||!env.BOT_TOKEN) return Response.json({error:"Missing DB or BOT_TOKEN"},{status:500});
