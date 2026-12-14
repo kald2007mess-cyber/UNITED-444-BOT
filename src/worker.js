@@ -43,10 +43,24 @@ function kb(L) {
  return {inline_keyboard:[
   [b("shop",x.shop,"success")],
   [b("mini",x.mini,"primary")],
-  [b("wallet_ref",L==="ar"?"👛 المحفظة / 👥 برنامج الإحالة":L==="en"?"👛 Wallet / 👥 Referral":"👛 Кошелёк / 👥 Приглашения","danger")],
+  [b("wallet",L==="ar"?"👛 المحفظة":L==="en"?"👛 Wallet":"👛 Кошелёк","success")],
+  [b("ref",L==="ar"?"👥 برنامج الإحالة":L==="en"?"👥 Referral":"👥 Приглашения","primary")],
   [b("support",L==="ar"?"💬 الدعم / 📢 إعلانات":L==="en"?"💬 Support / 📢 Announcements":"💬 Поддержка / 📢 Объявления","success")],
   [b("language",x.language,"primary")]
  ]};
+}
+async function walletScreen(env,db,chat,uid) {
+ const u=await first(db,"SELECT balance FROM users WHERE id=?",uid);
+ const recent=await all(db,"SELECT amount,created_at FROM transactions WHERE user_id=? AND kind IN ('topup','deposit') ORDER BY id DESC LIMIT 5",uid);
+ const history=recent.results?.length?recent.results.map(x=>"• "+Number(x.amount).toFixed(2)+" USDT · "+x.created_at).join("\n"):"No top-ups yet.";
+ const amount=Number(u?.balance||0).toFixed(2);
+ const body="👛 Wallet\n\nBalance: "+amount+" USDT\n\nThis is your shop balance - it pays for products in the shop. The escrow balance used for deals is a separate wallet.\n\nRecent top-ups\n"+history+"\n\nAvailable to withdraw: "+amount+" USDT, fee 6%";
+ return send(env,chat,body,{inline_keyboard:[
+  [{text:"➕ إيداع",callback_data:"home_wallet_deposit",style:"success"},{text:"➖ سحب",callback_data:"home_wallet_withdraw",style:"danger"}],
+  [{text:"📤 إرسال",callback_data:"home_wallet_send",style:"danger"}],
+  [{text:"🔄 تحديث",callback_data:"home_wallet_refresh"}],
+  [{text:"↩️ رجوع",callback_data:"home_wallet_back"}]
+ ]});
 }
 async function chooseShop(env,chat,L,db,uid) { return home(env,db,chat,uid); }
 async function home(env,db,chat,uid) {
@@ -64,10 +78,14 @@ async function update(u,env,db) {
   if(data.startsWith("home_")) {
    const key=data.slice(5);
    if(key==="mini") return send(env,chat,"📱 التطبيق المصغر غير مفعّل حالياً. يمكنك استخدام المتجر مباشرةً من أزرار البوت.");
-   if(key==="wallet_ref") {
-    const bal=await first(db,"SELECT balance FROM users WHERE id=?",from.id);
+   if(key==="wallet" || key==="wallet_refresh") return walletScreen(env,db,chat,from.id);
+   if(key==="wallet_deposit") return send(env,chat,"➕ للإيداع، تواصل مع الوسيط لإتمام الدفع اليدوي. ستتم إضافة الرصيد بعد تأكيد الدفع.",{inline_keyboard:[[{text:"↩️ رجوع إلى المحفظة",callback_data:"home_wallet"}]]});
+   if(key==="wallet_withdraw") return send(env,chat,"➖ السحب متاح بعد مراجعة الطلب. رسوم السحب: 6%. تواصل مع الوسيط لتقديم طلب السحب.",{inline_keyboard:[[{text:"↩️ رجوع إلى المحفظة",callback_data:"home_wallet"}]]});
+   if(key==="wallet_send") return send(env,chat,"📤 ميزة إرسال الرصيد إلى مستخدم آخر غير مفعّلة حالياً.",{inline_keyboard:[[{text:"↩️ رجوع إلى المحفظة",callback_data:"home_wallet"}]]});
+   if(key==="wallet_back") return home(env,db,chat,from.id);
+   if(key==="ref") {
     const n=await first(db,"SELECT COUNT(*) n FROM users WHERE referred_by=?",from.id);
-    return send(env,chat,"👛 رصيدك الحالي: "+Number(bal?.balance||0).toFixed(2)+" USD\\n\\n👥 رابط الإحالة:\\nhttps://t.me/"+env.BOT_USERNAME+"?start=ref_"+from.id+"\\n\\nعدد المدعوين: "+(n?.n||0));
+    return send(env,chat,"👥 برنامج الإحالة\n\n🔗 رابط دعوتك:\nhttps://t.me/"+env.BOT_USERNAME+"?start=ref_"+from.id+"\n\nعدد المدعوين: "+(n?.n||0),{inline_keyboard:[[{text:"↩️ رجوع",callback_data:"home_wallet_back"}]]});
    }
    const keys={shop:"shop",support:"support",language:"language"};
    if(keys[key]) text=t[keys[key]];
