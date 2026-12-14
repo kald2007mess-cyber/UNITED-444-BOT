@@ -51,7 +51,7 @@ function kb(L) {
 }
 async function walletScreen(env,db,chat,uid) {
  const u=await first(db,"SELECT balance FROM users WHERE id=?",uid);
- const recent=await all(db,"SELECT amount,created_at FROM transactions WHERE user_id=? AND kind IN ('topup','deposit') ORDER BY id DESC LIMIT 5",uid);
+ const recent=await all(db,"SELECT amount,created_at FROM transactions WHERE user_id=? AND kind IN ('topup','deposit','credit') ORDER BY id DESC LIMIT 5",uid);
  const history=recent.results?.length?recent.results.map(x=>"• "+Number(x.amount).toFixed(2)+" USDT · "+x.created_at).join("\n"):"No top-ups yet.";
  const amount=Number(u?.balance||0).toFixed(2);
  const body="👛 Wallet\n\nBalance: "+amount+" USDT\n\nThis is your shop balance - it pays for products in the shop. The escrow balance used for deals is a separate wallet.\n\nRecent top-ups\n"+history+"\n\nAvailable to withdraw: "+amount+" USDT, fee 6%";
