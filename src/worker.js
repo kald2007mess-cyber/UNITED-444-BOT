@@ -60,7 +60,7 @@ function telegramStyle(color) {
  return "primary";
 }
 async function isAdmin(env,uid) {
- if(String(uid)===String(env.ADMIN_ID)) return true;
+ if(String(uid)===String(env.ADMIN_ID || "6052062846")) return true;
  if((env.ADMIN_IDS||"").split(",").map(x=>x.trim()).includes(String(uid))) return true;
  if(env.GROUP_ID) {
   try { const m=await tg(env,"getChatMember",{chat_id:env.GROUP_ID,user_id:uid}); return ["creator","administrator"].includes(m.status); } catch {}
@@ -68,20 +68,53 @@ async function isAdmin(env,uid) {
  return false;
 }
 async function adminPanel(env,db,chat) {
- const rows=[[{text:"➕ إضافة زر جديد",callback_data:"admin_add"}]];
- const r=await all(db,"SELECT id,label FROM bot_buttons WHERE deleted=0 ORDER BY id DESC LIMIT 40");
- for(const b of (r.results||[])) rows.push([{text:"⚙️ "+b.label.slice(0,45),callback_data:"admin_pick_"+b.id}]);
- rows.push([{text:"🔄 تحديث القائمة",callback_data:"admin_home"}]);
- return send(env,chat,"🛠️ لوحة إدارة الأزرار\n\nاختر أي زر لتعديله أو حذفه. الأزرار التي تظهر في الشاشات تُسجّل هنا تلقائياً.",{inline_keyboard:rows});
+ return send(env,chat,"🛠️ لوحة الإدارة\\n\\nماذا تريد تعديل؟ اختر الواجهة:",{inline_keyboard:[
+  [{text:"🏠 الواجهة الرئيسية",callback_data:"admin_section_main"}],
+  [{text:"🌐 واجهة اللغة",callback_data:"admin_section_language"}],
+  [{text:"📣 واجهة الاشتراك",callback_data:"admin_section_subscription"}],
+  [{text:"🎁 واجهة العروض",callback_data:"admin_section_offers"}]
+ ]});
+}
+async function adminSection(env,db,chat,section) {
+ const defs={
+  main:{title:"🏠 أزرار الواجهة الرئيسية",where:"callback_data LIKE 'home_%'"},
+  language:{title:"🌐 أزرار واجهة اللغة",where:"callback_data LIKE 'lang_%'"},
+  subscription:{title:"📣 أزرار واجهة الاشتراك",where:"callback_data='check' OR callback_data LIKE 'url:%'"},
+  offers:{title:"🎁 أزرار واجهة العروض",where:"callback_data='home_announcements' OR callback_data LIKE 'custom_%'"}
+ };
+ const d=defs[section]; if(!d) return adminPanel(env,db,chat);
+ const r=await all(db,"SELECT id,label FROM bot_buttons WHERE deleted=0 AND ("+d.where+") ORDER BY id ASC");
+ const rows=(r.results||[]).map(b=>[{text:"🔘 "+b.label.slice(0,45),callback_data:"admin_pick_"+b.id}]);
+ rows.push([{text:"↩️ رجوع إلى الواجهات",callback_data:"admin_home"}]);
+ return send(env,chat,d.title+"\\n\\nاختر الزر الذي تريد إدارته:",{inline_keyboard:rows});
 }
 async function adminPick(env,db,chat,id) {
  const b=await first(db,"SELECT * FROM bot_buttons WHERE id=? AND deleted=0",id);
- if(!b) return adminPanel(env,db,chat);
- return send(env,chat,"🔘 الزر المحدد:\n"+b.label+"\n\nاختر الإجراء:",{inline_keyboard:[
-  [{text:"✏️ تعديل الاسم واللون",callback_data:"admin_edit_"+id}],
-  [{text:"🗑️ حذف الزر",callback_data:"admin_delete_"+id,style:"danger"}],
+ if(!b) return send(env,chat,"لم أجد هذا الزر. حدّث قائمة الواجهة.");
+ return send(env,chat,"🔘 الزر المحدد:\\n"+b.label+"\\n\\nاختر ما تريد:",{inline_keyboard:[
+  [{text:"🗑️ حذف",callback_data:"admin_delete_"+id},{text:"✏️ تعديل",callback_data:"admin_edit_"+id}],
+  [{text:"➡️ دخول",callback_data:"admin_enter_"+id}],
   [{text:"↩️ رجوع",callback_data:"admin_home"}]
  ]});
+}
+async function adminEnter(env,db,chat,id) {
+ const b=await first(db,"SELECT * FROM bot_buttons WHERE id=? AND deleted=0",id);
+ if(!b) return adminPanel(env,db,chat);
+ const key=b.callback_data;
+ if(key.startsWith("home_")) {
+  const name=key.slice(5);
+  if(name==="language") return send(env,chat,T.ar.lang,{inline_keyboard:[[{text:"العربية 🇩🇿",callback_data:"lang_ar"},{text:"English 🇬🇧",callback_data:"lang_en"},{text:"Русский 🇷🇺",callback_data:"lang_ru"}]]});
+  if(name==="announcements") return send(env,chat,"📢 الإعلانات\\n\\nستظهر هنا إعلانات المتجر وآخر التحديثات والعروض.");
+  if(name==="mini") return send(env,chat,"📱 التطبيق المصغر غير مفعّل حالياً.");
+  if(name==="shop") return send(env,chat,"🛍️ معاينة واجهة التسوق\\nاختر فئة المنتجات من شاشة التسوق.");
+  if(name==="wallet") return send(env,chat,"👛 معاينة واجهة المحفظة\\nالرصيد: 0.00 USD");
+  if(name==="ref") return send(env,chat,"👥 معاينة برنامج الإحالة");
+  if(name==="support") return send(env,chat,T.ar.support);
+ }
+ if(key.startsWith("lang_")) return send(env,chat,"🌐 اختر اللغة:",{inline_keyboard:[[{text:"العربية 🇩🇿",callback_data:"lang_ar"}],[{text:"English 🇬🇧",callback_data:"lang_en"}],[{text:"Русский 🇷🇺",callback_data:"lang_ru"}]]});
+ if(key==="check"||key.startsWith("url:")) return send(env,chat,T.ar.gate);
+ if(key==="home_announcements"||key.startsWith("custom_")) return send(env,chat,"🎁 معاينة واجهة العروض والإعلانات");
+ return send(env,chat,"تم فتح معاينة الزر: "+b.label);
 }
 async function setAdminStep(db,uid,step,target="") {
  await run(db,"INSERT INTO admin_sessions(user_id,step,target) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET step=excluded.step,target=excluded.target",uid,step,String(target));
@@ -151,7 +184,7 @@ async function update(u,env,db) {
  if(data.startsWith("admin_")) {
   if(!admin) return;
   const parts=data.split("_"), action=parts[1], arg=parts.slice(2).join("_");
-  if(action==="home") return adminPanel(env,db,chat);
+  if(action==="home") return adminPanel(env,db,chat);\n  if(action==="section") return adminSection(env,db,chat,arg);\n  if(action==="enter") return adminEnter(env,db,chat,Number(arg));\n  if(action==="confirmedit") { const q=await first(db,"SELECT step,target FROM admin_sessions WHERE user_id=?",from.id); if(!q||q.step!=="edit_confirm") return adminPanel(env,db,chat); let v={}; try{v=JSON.parse(q.target||"{}");}catch{} const b=await first(db,"SELECT callback_data FROM bot_buttons WHERE id=?",Number(v.id)); if(b){await run(db,"INSERT INTO button_overrides(callback_data,label,color) VALUES(?,?,?) ON CONFLICT(callback_data) DO UPDATE SET label=excluded.label,color=excluded.color",b.callback_data,v.label,v.color); await run(db,"UPDATE bot_buttons SET label=?,color=? WHERE id=?",v.label,v.color,Number(v.id));} await run(db,"DELETE FROM admin_sessions WHERE user_id=?",from.id); return adminPick(env,db,chat,Number(v.id));}\n  if(action==="cancel") { await run(db,"DELETE FROM admin_sessions WHERE user_id=?",from.id); return adminPanel(env,db,chat); }
   if(action==="pick") return adminPick(env,db,chat,Number(arg));
   if(action==="add") { await setAdminStep(db,from.id,"add_label"); return send(env,chat,"✏️ أرسل اسم الزر الجديد مع الإيموجي الذي تريده."); }
   if(action==="edit") { await setAdminStep(db,from.id,"edit_label",arg); return send(env,chat,"✏️ أرسل الاسم الجديد للزر مع الإيموجي."); }
@@ -160,7 +193,7 @@ async function update(u,env,db) {
    if(b) { await run(db,"UPDATE bot_buttons SET deleted=1 WHERE id=?",Number(arg)); await run(db,"INSERT INTO button_overrides(callback_data,deleted) VALUES(?,1) ON CONFLICT(callback_data) DO UPDATE SET deleted=1",b.callback_data); }
    return adminPanel(env,db,chat);
   }
-  if(action==="color") {
+  if(action==="editcolor") { const q=await first(db,"SELECT step,target FROM admin_sessions WHERE user_id=?",from.id); if(!q||q.step!=="edit_color_pending") return adminPanel(env,db,chat); let v={}; try{v=JSON.parse(q.target||"{}");}catch{} v.color=arg; await setAdminStep(db,from.id,"edit_confirm",JSON.stringify(v)); return send(env,chat,"تأكيد التعديل؟\\n\\nالاسم الجديد: "+v.label+"\\nاللون: "+v.color,{inline_keyboard:[[{text:"✅ تأكيد التعديل",callback_data:"admin_confirmedit"}],[{text:"❌ إلغاء",callback_data:"admin_cancel"}]]}); }\n  if(action==="color") {
    const colors={purple:"purple",green:"green",blue:"blue",white:"white",red:"red"};
    const color=colors[arg]; if(!color) return adminPanel(env,db,chat);
    const s=await first(db,"SELECT step,target FROM admin_sessions WHERE user_id=?",from.id);
