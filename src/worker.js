@@ -235,7 +235,10 @@ async function update(u,env,db) {
   if(session && text && !text.startsWith("/")) {
    if(session.step==="edit_label") {
     const b=await first(db,"SELECT callback_data FROM bot_buttons WHERE id=?",Number(session.target));
-    if(b) await run(db,"INSERT INTO button_overrides(callback_data,label) VALUES(?,?) ON CONFLICT(callback_data) DO UPDATE SET label=excluded.label",b.callback_data,text.slice(0,60));
+    if(b) {
+     await run(db,"INSERT INTO button_overrides(callback_data,label) VALUES(?,?) ON CONFLICT(callback_data) DO UPDATE SET label=excluded.label",b.callback_data,text.slice(0,60));
+     await run(db,"UPDATE bot_buttons SET label=? WHERE id=?",text.slice(0,60),Number(session.target));
+    }
     await colorChoices(env,db,chat,from.id,"edit",session.target); return;
    }
    if(session.step==="add_label") {
