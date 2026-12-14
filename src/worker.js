@@ -37,7 +37,7 @@ async function update(u,env,db) {
  if(!from) return;
  const text=m?.text||"", data=c?.data||"";
  if(c) await tg(env,"answerCallbackQuery",{callback_query_id:c.id}).catch(()=>{});
- const start=text.match(/^\\/start(?:\\s+ref_(\\d+))?/);
+ const start=text.match(/^\/start(?:\s+ref_(\d+))?/);
  await run(db,"INSERT INTO users(id,username,first_name,referred_by) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET username=excluded.username,first_name=excluded.first_name",from.id,from.username||null,from.first_name||"",start?.[1]&&Number(start[1])!==from.id?Number(start[1]):null);
  let user=await first(db,"SELECT language,balance FROM users WHERE id=?",from.id), L=user?.language||"ar", t=T[L]||T.ar;
  if(start) {
@@ -71,7 +71,7 @@ async function update(u,env,db) {
  }
  if(String(from.id)===String(env.ADMIN_ID)) {
   if(text.startsWith("/confirm ")) {
-   const id=Number(text.split(/\\s+/)[1]), o=await first(db,"SELECT * FROM orders WHERE id=?",id);
+   const id=Number(text.split(/\s+/)[1]), o=await first(db,"SELECT * FROM orders WHERE id=?",id);
    if(!o) return send(env,chat,"الطلب غير موجود.");
    if(o.status!=="pending_payment") return send(env,chat,"حالة الطلب الحالية: "+o.status);
    await run(db,"UPDATE orders SET status='paid',paid_at=CURRENT_TIMESTAMP WHERE id=?",id);
@@ -94,9 +94,9 @@ async function update(u,env,db) {
    return send(env,chat,"✅ تمت إضافة المنتج #"+r.meta.last_row_id);
   }
   if(text==="/products") { const r=await db.prepare("SELECT p.id,p.name,p.price,p.active,c.name_ar category FROM products p LEFT JOIN categories c ON c.id=p.category_id ORDER BY p.id DESC").all(); return send(env,chat,r.results?.length?r.results.map(p=>"#"+p.id+" "+p.name+" · "+p.category+" · "+p.price+" USD · "+(p.active?"نشط":"متوقف")).join("\n"):"لا توجد منتجات."); }
-  if(text.startsWith("/hideproduct ")) { const r=await run(db,"UPDATE products SET active=0 WHERE id=?",Number(text.split(/\\s+/)[1])); return send(env,chat,r.meta.changes?"تم إخفاء المنتج.":"لم يتم العثور على المنتج."); }
+  if(text.startsWith("/hideproduct ")) { const r=await run(db,"UPDATE products SET active=0 WHERE id=?",Number(text.split(/\s+/)[1])); return send(env,chat,r.meta.changes?"تم إخفاء المنتج.":"لم يتم العثور على المنتج."); }
   if(text==="/orders") { const r=await db.prepare("SELECT o.id,o.user_id,o.total,o.status,p.name FROM orders o JOIN products p ON p.id=o.product_id ORDER BY o.id DESC LIMIT 30").all(); return send(env,chat,r.results?.length?r.results.map(o=>"#"+o.id+" · "+o.name+" · "+o.total+" USD · "+o.status+" · user "+o.user_id).join("\n"):"لا توجد طلبات."); }
-  if(text.startsWith("/balance ")) { const a=text.split(/\\s+/),uid=Number(a[1]),amount=Number(a[2]),note=a.slice(3).join(" ")||"تعديل من الإدارة"; if(!uid||!Number.isFinite(amount)||amount===0) return send(env,chat,"الاستخدام: /balance USER_ID AMOUNT السبب"); await run(db,"UPDATE users SET balance=balance+? WHERE id=?",amount,uid); await run(db,"INSERT INTO transactions(user_id,amount,kind,note) VALUES(?,?,?,?)",uid,Math.abs(amount),amount>0?"credit":"debit",note); await send(env,chat,"تم تحديث رصيد المستخدم "+uid); return send(env,uid,"تم تحديث رصيد محفظتك بمقدار "+amount+" USD. السبب: "+note).catch(()=>{}); }
+  if(text.startsWith("/balance ")) { const a=text.split(/\s+/),uid=Number(a[1]),amount=Number(a[2]),note=a.slice(3).join(" ")||"تعديل من الإدارة"; if(!uid||!Number.isFinite(amount)||amount===0) return send(env,chat,"الاستخدام: /balance USER_ID AMOUNT السبب"); await run(db,"UPDATE users SET balance=balance+? WHERE id=?",amount,uid); await run(db,"INSERT INTO transactions(user_id,amount,kind,note) VALUES(?,?,?,?)",uid,Math.abs(amount),amount>0?"credit":"debit",note); await send(env,chat,"تم تحديث رصيد المستخدم "+uid); return send(env,uid,"تم تحديث رصيد محفظتك بمقدار "+amount+" USD. السبب: "+note).catch(()=>{}); }
   if(text==="/help") return send(env,chat,"أوامر الإدارة:\n/addproduct فئة | اسم | سعر | وصف | نص التسليم\n/products\n/hideproduct ID\n/orders\n/confirm ID\n/deliver ID | المحتوى\n/balance USER_ID AMOUNT السبب");
  }
  if(!(await gate(env,from.id))) {
