@@ -108,13 +108,14 @@ async function update(u,env,db,origin) {
  const m=u.message, c=u.callback_query, from=m?.from||c?.from, chat=m?.chat?.id||c?.message?.chat?.id;
  if(!from) return;
  let text=m?.text||""; const data=c?.data||"";
+ const command=(text.trim().split(/\s+/)[0]||"").split("@")[0];
  if(c) await tg(env,"answerCallbackQuery",{callback_query_id:c.id}).catch(()=>{});
- const start=text.match(/^\/start(?:\s+ref_(\d+))?/);
+ const start=command==="/start" ? text.match(/^\/start(?:@\w+)?(?:\s+ref_(\d+))?$/) : null;
  await run(db,"INSERT INTO users(id,username,first_name,referred_by) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET username=excluded.username,first_name=excluded.first_name",from.id,from.username||null,from.first_name||"",start?.[1]&&Number(start[1])!==from.id?Number(start[1]):null);
  let user=await first(db,"SELECT language,balance FROM users WHERE id=?",from.id), L=user?.language||"ar", t=T[L]||T.ar;
  const admin=await isAdmin(env,from.id);
 
-  if(admin && text==="/admin") {
+  if(admin && command==="/admin") {
    await run(db,"DELETE FROM admin_product_drafts WHERE admin_id=?",from.id);
    return send(env,chat,"🛠️ لوحة إدارة المنتجات\nاختر اللعبة التي تريد إضافة منتج إليها:",{inline_keyboard:[
     [{text:"PUBG ببجي",callback_data:"adm_game_pubg"}],
