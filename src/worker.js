@@ -209,46 +209,28 @@ async function update(u,env,db) {
   return adminPanel(env,db,chat);
  }
  if(data.startsWith("admin_")) {
-  if(!admin) return;
-  const parts=data.split("_"), action=parts[1], arg=parts.slice(2).join("_");
-  if(action==="home") return adminPanel(env,db,chat);
-  if(action==="section") return adminSection(env,db,chat,arg);
-  if(action==="enter") return adminEnter(env,db,chat,Number(arg));
-  if(action==="confirmedit") { const q=await first(db,"SELECT step,target FROM admin_sessions WHERE user_id=?",from.id); if(!q||q.step!=="edit_confirm") return adminPanel(env,db,chat); let v={}; try{v=JSON.parse(q.target||"{}");}catch{} const b=await first(db,"SELECT callback_data FROM bot_buttons WHERE id=?",Number(v.id)); if(b){await run(db,"INSERT INTO button_overrides(callback_data,label,color) VALUES(?,?,?) ON CONFLICT(callback_data) DO UPDATE SET label=excluded.label,color=excluded.color",b.callback_data,v.label,v.color); await run(db,"UPDATE bot_buttons SET label=?,color=? WHERE id=?",v.label,v.color,Number(v.id));} await run(db,"DELETE FROM admin_sessions WHERE user_id=?",from.id); return adminPick(env,db,chat,Number(v.id));}
-  if(action==="cancel") { await run(db,"DELETE FROM admin_sessions WHERE user_id=?",from.id); return adminPanel(env,db,chat); }
-  if(action==="pick") return adminPick(env,db,chat,Number(arg));
-  if(action==="add") { await setAdminStep(db,from.id,"add_label"); return send(env,chat,"✏️ أرسل اسم الزر الجديد مع الإيموجي الذي تريده."); }
-  if(action==="edit") { await setAdminStep(db,from.id,"edit_label",arg); return send(env,chat,"✏️ أرسل الاسم الجديد للزر مع الإيموجي."); }
-  if(action==="delete") {
-   const b=await first(db,"SELECT callback_data FROM bot_buttons WHERE id=?",Number(arg));
-   if(b) { await run(db,"UPDATE bot_buttons SET deleted=1 WHERE id=?",Number(arg)); await run(db,"INSERT INTO button_overrides(callback_data,deleted) VALUES(?,1) ON CONFLICT(callback_data) DO UPDATE SET deleted=1",b.callback_data); }
-   return adminPanel(env,db,chat);
+   if(!admin) return;
+   const parts=data.split("_"), action=parts[1], arg=parts.slice(2).join("_");
+   if(action==="home") return adminPanel(env,db,chat);
+   if(action==="section") return adminSection(env,db,chat,arg);
+   if(action==="pick"||action==="backpick") return adminPick(env,db,chat,Number(arg));
+   if(action==="enter") return adminEnter(env,db,chat,Number(arg));
+   if(action==="cancel") { await run(db,"DELETE FROM admin_sessions WHERE user_id=?",from.id); return adminPanel(env,db,chat); }
+   if(action==="add") { const section=arg==="subscription"?"subscription":"main"; await setAdminStep(db,from.id,"add_label",JSON.stringify({section})); return send(env,chat,"✏️ أرسل اسم الزر الجديد مع الإيموجي."); }
+   if(action==="addtype") { const q=await first(db,"SELECT target FROM admin_sessions WHERE user_id=?",from.id); let v={}; try{v=JSON.parse(q?.target||"{}");}catch{} v.button_type=arg==="link"?"url":"response"; await setAdminStep(db,from.id,"add_target",JSON.stringify(v)); return send(env,chat,v.button_type==="url"?"🔗 أرسل الرابط الكامل الذي يفتحه الزر (https://...).":"📝 أرسل النص الذي يظهر للمستخدم عند الضغط."); }
+   if(action==="addcolor") { const q=await first(db,"SELECT target FROM admin_sessions WHERE user_id=?",from.id); let v={}; try{v=JSON.parse(q?.target||"{}");}catch{} v.color=arg; await setAdminStep(db,from.id,"add_confirm",JSON.stringify(v)); return send(env,chat,"راجع الزر قبل الحفظ:\\n\\n"+v.label+"\\nالنوع: "+(v.button_type==="url"?"يفتح رابطاً":"زر عادي")+"\\nاللون: "+v.color+"\\nالوجهة: "+(v.target||"نص عادي"),{inline_keyboard:[[{text:"💾 حفظ الزر",callback_data:"admin_saveadd"}],[{text:"❌ إلغاء",callback_data:"admin_cancel"}]]}); }
+   if(action==="saveadd") { const q=await first(db,"SELECT step,target FROM admin_sessions WHERE user_id=?",from.id); if(!q||q.step!=="add_confirm") return adminPanel(env,db,chat); let v={}; try{v=JSON.parse(q.target||"{}");}catch{} const r=await run(db,"INSERT INTO custom_buttons(label,color,response,section,button_type,target_url) VALUES(?,?,?,?,?,?)",v.label||"زر جديد",v.color||"blue",v.button_type==="url"?"":(v.target||""),v.section||"main",v.button_type||"response",v.button_type==="url"?(v.target||""):""); const id=r.meta.last_row_id, callback=(v.section==="subscription"?"sub_custom_":"custom_")+id; await run(db,"INSERT OR IGNORE INTO bot_buttons(callback_data,label,color) VALUES(?,?,?)",callback,v.label||"زر جديد",v.color||"blue"); await run(db,"DELETE FROM admin_sessions WHERE user_id=?",from.id); return adminSection(env,db,chat,v.section||"main"); }
+   if(action==="edit") { const row=await first(db,"SELECT * FROM bot_buttons WHERE id=? AND deleted=0",Number(arg)); if(!row) return adminPanel(env,db,chat); await setAdminStep(db,from.id,"edit_label",JSON.stringify({id:Number(arg),label:row.label,color:row.color||"blue"})); return send(env,chat,"✏️ أرسل الاسم الجديد للزر مع الإيموجي. لن يُحفظ التعديل قبل التأكيد."); }
+   if(action==="editcolor") { const q=await first(db,"SELECT target FROM admin_sessions WHERE user_id=?",from.id); let v={}; try{v=JSON.parse(q?.target||"{}");}catch{} v.color=arg; const row=await first(db,"SELECT callback_data FROM bot_buttons WHERE id=?",Number(v.id)); if(row&&(row.callback_data.startsWith("custom_")||row.callback_data.startsWith("sub_custom_"))) { const cid=Number(row.callback_data.split("_").pop()); const cc=await first(db,"SELECT button_type FROM custom_buttons WHERE id=?",cid); v.custom_id=cid; v.button_type=cc?.button_type||"response"; await setAdminStep(db,from.id,"edit_target",JSON.stringify(v)); return send(env,chat,v.button_type==="url"?"🔗 أرسل الرابط الجديد للزر.":"📝 أرسل النص الجديد الذي يظهر عند الضغط عليه."); } await setAdminStep(db,from.id,"edit_confirm",JSON.stringify(v)); return send(env,chat,"راجع التعديل ثم احفظه:\\n\\n"+v.label+"\\nاللون: "+v.color,{inline_keyboard:[[{text:"💾 حفظ التعديلات",callback_data:"admin_confirmedit"}],[{text:"❌ إلغاء",callback_data:"admin_cancel"}]]}); }
+   if(action==="confirmedit") { const q=await first(db,"SELECT step,target FROM admin_sessions WHERE user_id=?",from.id); if(!q||q.step!=="edit_confirm") return adminPanel(env,db,chat); let v={}; try{v=JSON.parse(q.target||"{}");}catch{} const row=await first(db,"SELECT callback_data FROM bot_buttons WHERE id=?",Number(v.id)); if(row) { await run(db,"UPDATE bot_buttons SET label=?,color=? WHERE id=?",v.label,v.color,Number(v.id)); await run(db,"INSERT INTO button_overrides(callback_data,label,color) VALUES(?,?,?) ON CONFLICT(callback_data) DO UPDATE SET label=excluded.label,color=excluded.color",row.callback_data,v.label,v.color); if(row.callback_data.startsWith("custom_")||row.callback_data.startsWith("sub_custom_")) { const cid=Number(row.callback_data.split("_").pop()); await run(db,"UPDATE custom_buttons SET label=?,color=? WHERE id=?",v.label,v.color,cid); if(v.target!==undefined) await run(db,"UPDATE custom_buttons SET response=?,target_url=? WHERE id=?",v.button_type==="url"?"":v.target,v.button_type==="url"?v.target:"",cid); } } await run(db,"DELETE FROM admin_sessions WHERE user_id=?",from.id); return adminPick(env,db,chat,Number(v.id)); }
+   if(action==="delete") { const row=await first(db,"SELECT callback_data FROM bot_buttons WHERE id=?",Number(arg)); if(row) { await run(db,"UPDATE bot_buttons SET deleted=1 WHERE id=?",Number(arg)); await run(db,"INSERT INTO button_overrides(callback_data,deleted) VALUES(?,1) ON CONFLICT(callback_data) DO UPDATE SET deleted=1",row.callback_data); if(row.callback_data.startsWith("custom_")||row.callback_data.startsWith("sub_custom_")) await run(db,"UPDATE custom_buttons SET active=0 WHERE id=?",Number(row.callback_data.split("_").pop())); } return adminPanel(env,db,chat); }
   }
-  if(action==="editcolor") { const q=await first(db,"SELECT step,target FROM admin_sessions WHERE user_id=?",from.id); if(!q||q.step!=="edit_color_pending") return adminPanel(env,db,chat); let v={}; try{v=JSON.parse(q.target||"{}");}catch{} v.color=arg; await setAdminStep(db,from.id,"edit_confirm",JSON.stringify(v)); return send(env,chat,"تأكيد التعديل؟\\n\\nالاسم الجديد: "+v.label+"\\nاللون: "+v.color,{inline_keyboard:[[{text:"✅ تأكيد التعديل",callback_data:"admin_confirmedit"}],[{text:"❌ إلغاء",callback_data:"admin_cancel"}]]}); }
-  if(action==="color") {
-   const colors={purple:"purple",green:"green",blue:"blue",white:"white",red:"red"};
-   const color=colors[arg]; if(!color) return adminPanel(env,db,chat);
-   const s=await first(db,"SELECT step,target FROM admin_sessions WHERE user_id=?",from.id);
-   if(!s) return adminPanel(env,db,chat);
-   if(s.step==="edit_color") {
-    const b=await first(db,"SELECT callback_data FROM bot_buttons WHERE id=?",Number(s.target));
-    if(b) await run(db,"INSERT INTO button_overrides(callback_data,color) VALUES(?,?) ON CONFLICT(callback_data) DO UPDATE SET color=excluded.color",b.callback_data,color);
-    await run(db,"UPDATE bot_buttons SET color=? WHERE id=?",color,Number(s.target));
-   } else if(s.step==="add_color") {
-    let config={}; try { config=JSON.parse(s.target||"{}"); } catch {}
-    config.color=color;
-    await setAdminStep(db,from.id,"add_response",JSON.stringify(config));
-    return send(env,chat,"📝 أرسل النص الذي سيظهر للمستخدم عند ضغط الزر الجديد.");
-   }
-   await run(db,"DELETE FROM admin_sessions WHERE user_id=?",from.id);
-   return adminPanel(env,db,chat);
+  if(data.startsWith("custom_")||data.startsWith("sub_custom_")) {
+   const isSub=data.startsWith("sub_custom_"), id=Number(data.slice(isSub?11:7));
+   const custom=await first(db,"SELECT response FROM custom_buttons WHERE id=? AND active=1",id);
+   if(custom) return send(env,chat,custom.response||"تم.",{inline_keyboard:[[{text:"↩️ رجوع",callback_data:isSub?"check":"home_shop"}]]});
   }
- }
- if(data.startsWith("custom_")) {
-  const custom=await first(db,"SELECT response FROM custom_buttons WHERE id=? AND active=1",Number(data.slice(7)));
-  if(custom) return send(env,chat,custom.response,{inline_keyboard:[[{text:"↩️ رجوع",callback_data:"home_shop"}]]});
- }
- if(data.startsWith("home_")) {
+  if(data.startsWith("home_")) {
    const key=data.slice(5);
    if(key==="mini") return send(env,chat,"📱 التطبيق المصغر غير مفعّل حالياً. يمكنك استخدام المتجر مباشرةً من أزرار البوت.");
    if(key==="wallet" || key==="wallet_refresh") return walletScreen(env,db,chat,from.id);
