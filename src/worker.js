@@ -17,6 +17,7 @@ async function init(db) {
  for (const sql of schema) await db.prepare(sql).run();
  await db.prepare("ALTER TABLE products ADD COLUMN image_url TEXT").run().catch(()=>{});
 }
+async function isAdmin(env,uid) { return Boolean(env.ADMIN_ID) && Number(env.ADMIN_ID)===Number(uid); }
 const run = (db, sql, ...a) => db.prepare(sql).bind(...a).run();
 const first = (db, sql, ...a) => db.prepare(sql).bind(...a).first();
 const all = (db, sql, ...a) => db.prepare(sql).bind(...a).all();
@@ -240,6 +241,7 @@ export default {
   if(url.pathname.startsWith("/api/")) {
    if(!env.DB||!env.BOT_TOKEN) return Response.json({error:"Missing DB or BOT_TOKEN"},{status:500});
    if(request.method!=="GET"&&request.method!=="POST") return Response.json({error:"Method not allowed"},{status:405});
+   try { await init(env.DB); } catch(e) { console.error("Mini App DB init failed",e); return Response.json({error:"تعذر تجهيز قاعدة البيانات."},{status:500}); }
    return miniApi(request,env);
   }
   if(request.method==="GET") {
