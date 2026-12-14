@@ -178,7 +178,7 @@ async function update(u,env,db) {
  await run(db,"INSERT INTO users(id,username,first_name,referred_by) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET username=excluded.username,first_name=excluded.first_name",from.id,from.username||null,from.first_name||"",start?.[1]&&Number(start[1])!==from.id?Number(start[1]):null);
  let user=await first(db,"SELECT language,balance FROM users WHERE id=?",from.id), L=user?.language||"ar", t=T[L]||T.ar;
  const admin=await isAdmin(env,from.id);
- if(/^\\/admin(?:@\\w+)?(?:\\s|$)/.test(text)) {
+ if(text === "/admin" || text.startsWith("/admin@")) {
   if(!admin) return;
   return adminPanel(env,db,chat);
  }
