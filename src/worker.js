@@ -11,7 +11,11 @@ const schema = [
 "CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY AUTOINCREMENT, category_id INTEGER, name TEXT NOT NULL, description TEXT DEFAULT '', price REAL NOT NULL, delivery_text TEXT DEFAULT '', active INTEGER DEFAULT 1, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
 "CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, product_id INTEGER NOT NULL, quantity INTEGER NOT NULL DEFAULT 1, total REAL NOT NULL, status TEXT NOT NULL DEFAULT 'pending_payment', created_at TEXT DEFAULT CURRENT_TIMESTAMP, paid_at TEXT, delivered_at TEXT)",
 "CREATE TABLE IF NOT EXISTS transactions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, amount REAL NOT NULL, kind TEXT NOT NULL, note TEXT DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
-"CREATE TABLE IF NOT EXISTS chat_messages (chat_id INTEGER PRIMARY KEY, message_id INTEGER NOT NULL)"
+"CREATE TABLE IF NOT EXISTS chat_messages (chat_id INTEGER PRIMARY KEY, message_id INTEGER NOT NULL)",
+"CREATE TABLE IF NOT EXISTS bot_buttons (id INTEGER PRIMARY KEY AUTOINCREMENT, callback_data TEXT NOT NULL UNIQUE, label TEXT NOT NULL, color TEXT DEFAULT 'blue', deleted INTEGER DEFAULT 0)",
+"CREATE TABLE IF NOT EXISTS button_overrides (callback_data TEXT PRIMARY KEY, label TEXT, color TEXT, deleted INTEGER DEFAULT 0)",
+"CREATE TABLE IF NOT EXISTS custom_buttons (id INTEGER PRIMARY KEY AUTOINCREMENT, label TEXT NOT NULL, color TEXT DEFAULT 'blue', response TEXT NOT NULL, active INTEGER DEFAULT 1)",
+"CREATE TABLE IF NOT EXISTS admin_sessions (user_id INTEGER PRIMARY KEY, step TEXT NOT NULL, target TEXT DEFAULT '')"
 ];
 async function init(db) { for (const sql of schema) await db.prepare(sql).run(); }
 const run = (db, sql, ...a) => db.prepare(sql).bind(...a).run();
@@ -23,11 +27,72 @@ en:{shop:"🛍️ Shop",wallet:"👛 Wallet",orders:"📦 My orders",verify:"�
 ru:{shop:"🛍️ Магазин",wallet:"👛 Кошелёк",orders:"📦 Заказы",verify:"🔎 Проверка",ref:"👥 Приглашения",support:"💬 Поддержка / объявления",language:"🌐 Язык",methods:"💳 Способы оплаты",mini:"📱 Мини-приложение",welcome:"Добро пожаловать в UNITED 444\n\nОтличные цифровые товары по выгодным ценам — быстрая, безопасная и автоматизированная доставка.\n\nСначала выберите язык:",gate:"📣 Один шаг перед продолжением\n\nПодпишитесь на наш канал и группу, чтобы получать новости о релизах, пополнениях и поддержке.",choose:"Как вы предпочитаете делать покупки?\n\nОба варианта используют общий баланс и историю заказов. Вы можете переключаться в любое время.\n\nЗдесь, в боте — всё работает с помощью кнопок.\n\nВ мини-приложении — полноценный магазин с изображениями.",home:"Добро пожаловать в UNITED 444\n\nОтличные цифровые товары по выгодным ценам — быстрая и безопасная доставка.\n\nБаланс: BAL USD\n\nВыберите действие ниже.\n\nДоступно сейчас\n\n(Предложения добавим позже)\n\nНажмите «Магазин», чтобы покупать прямо в боте.",empty:"Товаров пока нет.",none:"У вас пока нет заказов.",wallet:"👛 Ваш баланс: BAL USD",orders:"📦 Ваши заказы:",paid:"Оплата заказа #",support:"Свяжитесь с поддержкой магазина или посредником.",lang:"Выберите язык:",mediator:"Посредник не настроен. Свяжитесь с поддержкой."}
 };
 async function send(env, chat, text, markup) {
+ if(markup?.inline_keyboard) {
+  const rows=[];
+  for(const row of markup.inline_keyboard) {
+   const next=[];
+   for(const button of row) {
+    if(button.callback_data && !button.callback_data.startsWith("admin_")) {
+     await run(env.DB,"INSERT OR IGNORE INTO bot_buttons(callback_data,label,color) VALUES(?,?,?)",button.callback_data,button.text||button.callback_data,button.style||"blue").catch(()=>{});
+     const saved=await first(env.DB,"SELECT label,color,deleted FROM button_overrides WHERE callback_data=?",button.callback_data).catch(()=>null);
+     if(saved?.deleted) continue;
+     const copy={...button};
+     if(saved?.label) copy.text=saved.label;
+     if(saved?.color) copy.style=telegramStyle(saved.color);
+     next.push(copy);
+    } else next.push(button);
+   }
+   if(next.length) rows.push(next);
+  }
+  markup={...markup,inline_keyboard:rows};
+ }
  const previous = await first(env.DB,"SELECT message_id FROM chat_messages WHERE chat_id=?",chat).catch(()=>null);
  if(previous?.message_id) await tg(env,"deleteMessage",{chat_id:chat,message_id:previous.message_id}).catch(()=>{});
  const sent = await tg(env,"sendMessage",{chat_id:chat,text:text,reply_markup:markup});
  await run(env.DB,"INSERT INTO chat_messages(chat_id,message_id) VALUES(?,?) ON CONFLICT(chat_id) DO UPDATE SET message_id=excluded.message_id",chat,sent.message_id);
  return sent;
+}
+function telegramStyle(color) {
+ if(color==="green") return "success";
+ if(color==="red") return "danger";
+ if(color==="white") return undefined;
+ return "primary";
+}
+async function isAdmin(env,uid) {
+ if(String(uid)===String(env.ADMIN_ID)) return true;
+ if((env.ADMIN_IDS||"").split(",").map(x=>x.trim()).includes(String(uid))) return true;
+ if(env.GROUP_ID) {
+  try { const m=await tg(env,"getChatMember",{chat_id:env.GROUP_ID,user_id:uid}); return ["creator","administrator"].includes(m.status); } catch {}
+ }
+ return false;
+}
+async function adminPanel(env,db,chat) {
+ const rows=[[{text:"➕ إضافة زر جديد",callback_data:"admin_add"}]];
+ const r=await all(db,"SELECT id,label FROM bot_buttons WHERE deleted=0 ORDER BY id DESC LIMIT 40");
+ for(const b of (r.results||[])) rows.push([{text:"⚙️ "+b.label.slice(0,45),callback_data:"admin_pick_"+b.id}]);
+ rows.push([{text:"🔄 تحديث القائمة",callback_data:"admin_home"}]);
+ return send(env,chat,"🛠️ لوحة إدارة الأزرار\n\nاختر أي زر لتعديله أو حذفه. الأزرار التي تظهر في الشاشات تُسجّل هنا تلقائياً.",{inline_keyboard:rows});
+}
+async function adminPick(env,db,chat,id) {
+ const b=await first(db,"SELECT * FROM bot_buttons WHERE id=? AND deleted=0",id);
+ if(!b) return adminPanel(env,db,chat);
+ return send(env,chat,"🔘 الزر المحدد:\n"+b.label+"\n\nاختر الإجراء:",{inline_keyboard:[
+  [{text:"✏️ تعديل الاسم واللون",callback_data:"admin_edit_"+id}],
+  [{text:"🗑️ حذف الزر",callback_data:"admin_delete_"+id,style:"danger"}],
+  [{text:"↩️ رجوع",callback_data:"admin_home"}]
+ ]});
+}
+async function setAdminStep(db,uid,step,target="") {
+ await run(db,"INSERT INTO admin_sessions(user_id,step,target) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET step=excluded.step,target=excluded.target",uid,step,String(target));
+}
+async function colorChoices(env,db,chat,uid,forWhat,target) {
+ await setAdminStep(db,uid,forWhat+"_color",target);
+ return send(env,chat,"🎨 اختر لون الزر:",{inline_keyboard:[
+  [{text:"🟣 بنفسجي",callback_data:"admin_color_purple"},{text:"🟢 أخضر",callback_data:"admin_color_green"}],
+  [{text:"🔵 أزرق",callback_data:"admin_color_blue"},{text:"⚪ أبيض",callback_data:"admin_color_white"}],
+  [{text:"🔴 أحمر",callback_data:"admin_color_red"}],
+  [{text:"↩️ إلغاء",callback_data:"admin_home"}]
+ ]});
 }
 async function member(env, chat, uid) {
  if(!chat) return false;
@@ -64,7 +129,10 @@ async function walletScreen(env,db,chat,uid) {
 async function chooseShop(env,chat,L,db,uid) { return home(env,db,chat,uid); }
 async function home(env,db,chat,uid) {
  const u=await first(db,"SELECT balance,language FROM users WHERE id=?",uid); const L=u?.language||"ar";
- await send(env,chat,(T[L]||T.ar).home.replace("BAL",Number(u?.balance||0).toFixed(2)),kb(L));
+ const markup=kb(L);
+ const custom=await all(db,"SELECT id,label,color FROM custom_buttons WHERE active=1 ORDER BY id");
+ for(const b of (custom.results||[])) markup.inline_keyboard.push([{text:b.label,callback_data:"custom_"+b.id,style:telegramStyle(b.color)}]);
+ await send(env,chat,(T[L]||T.ar).home.replace("BAL",Number(u?.balance||0).toFixed(2)),markup);
 }
 async function update(u,env,db) {
  const m=u.message, c=u.callback_query, from=m?.from||c?.from, chat=m?.chat?.id||c?.message?.chat?.id;
@@ -74,7 +142,45 @@ async function update(u,env,db) {
  const start=text.match(/^\/start(?:\s+ref_(\d+))?/);
  await run(db,"INSERT INTO users(id,username,first_name,referred_by) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET username=excluded.username,first_name=excluded.first_name",from.id,from.username||null,from.first_name||"",start?.[1]&&Number(start[1])!==from.id?Number(start[1]):null);
  let user=await first(db,"SELECT language,balance FROM users WHERE id=?",from.id), L=user?.language||"ar", t=T[L]||T.ar;
-  if(data.startsWith("home_")) {
+ const admin=await isAdmin(env,from.id);
+ if(text==="/admin" || text==="/admin@"+(env.BOT_USERNAME||"")) {
+  if(!admin) return;
+  return adminPanel(env,db,chat);
+ }
+ if(data.startsWith("admin_")) {
+  if(!admin) return;
+  const parts=data.split("_"), action=parts[1], arg=parts.slice(2).join("_");
+  if(action==="home") return adminPanel(env,db,chat);
+  if(action==="pick") return adminPick(env,db,chat,Number(arg));
+  if(action==="add") { await setAdminStep(db,from.id,"add_label"); return send(env,chat,"✏️ أرسل اسم الزر الجديد مع الإيموجي الذي تريده."); }
+  if(action==="edit") { await setAdminStep(db,from.id,"edit_label",arg); return send(env,chat,"✏️ أرسل الاسم الجديد للزر مع الإيموجي."); }
+  if(action==="delete") {
+   const b=await first(db,"SELECT callback_data FROM bot_buttons WHERE id=?",Number(arg));
+   if(b) { await run(db,"UPDATE bot_buttons SET deleted=1 WHERE id=?",Number(arg)); await run(db,"INSERT INTO button_overrides(callback_data,deleted) VALUES(?,1) ON CONFLICT(callback_data) DO UPDATE SET deleted=1",b.callback_data); }
+   return adminPanel(env,db,chat);
+  }
+  if(action==="color") {
+   const colors={purple:"purple",green:"green",blue:"blue",white:"white",red:"red"};
+   const color=colors[arg]; if(!color) return adminPanel(env,db,chat);
+   const s=await first(db,"SELECT step,target FROM admin_sessions WHERE user_id=?",from.id);
+   if(!s) return adminPanel(env,db,chat);
+   if(s.step==="edit_color") {
+    const b=await first(db,"SELECT callback_data FROM bot_buttons WHERE id=?",Number(s.target));
+    if(b) await run(db,"INSERT INTO button_overrides(callback_data,color) VALUES(?,?) ON CONFLICT(callback_data) DO UPDATE SET color=excluded.color",b.callback_data,color);
+    await run(db,"UPDATE bot_buttons SET color=? WHERE id=?",color,Number(s.target));
+   } else if(s.step==="add_color") {
+    await setAdminStep(db,from.id,"add_response",color);
+    return send(env,chat,"📝 أرسل النص الذي سيظهر للمستخدم عند ضغط الزر الجديد.");
+   }
+   await run(db,"DELETE FROM admin_sessions WHERE user_id=?",from.id);
+   return adminPanel(env,db,chat);
+  }
+ }
+ if(data.startsWith("custom_")) {
+  const custom=await first(db,"SELECT response FROM custom_buttons WHERE id=? AND active=1",Number(data.slice(7)));
+  if(custom) return send(env,chat,custom.response,{inline_keyboard:[[{text:"↩️ رجوع",callback_data:"home_shop"}]]});
+ }
+ if(data.startsWith("home_")) {
    const key=data.slice(5);
    if(key==="mini") return send(env,chat,"📱 التطبيق المصغر غير مفعّل حالياً. يمكنك استخدام المتجر مباشرةً من أزرار البوت.");
    if(key==="wallet" || key==="wallet_refresh") return walletScreen(env,db,chat,from.id);
@@ -121,7 +227,29 @@ async function update(u,env,db) {
   if(env.ADMIN_ID) await send(env,env.ADMIN_ID,"🆕 طلب جديد #"+id+"\nالمستخدم: "+from.id+"\nالمنتج: "+p.name+"\nالمبلغ: "+p.price+" USD\nبعد التحقق استخدم /confirm "+id).catch(()=>{});
   return;
  }
- if(String(from.id)===String(env.ADMIN_ID)) {
+ if(admin) {
+  const session=await first(db,"SELECT step,target FROM admin_sessions WHERE user_id=?",from.id);
+  if(session && text && !text.startsWith("/")) {
+   if(session.step==="edit_label") {
+    const b=await first(db,"SELECT callback_data FROM bot_buttons WHERE id=?",Number(session.target));
+    if(b) await run(db,"INSERT INTO button_overrides(callback_data,label) VALUES(?,?) ON CONFLICT(callback_data) DO UPDATE SET label=excluded.label",b.callback_data,text.slice(0,60));
+    await colorChoices(env,db,chat,from.id,"edit",session.target); return;
+   }
+   if(session.step==="add_label") {
+    await setAdminStep(db,from.id,"add_color",text.slice(0,60));
+    return colorChoices(env,db,chat,from.id,"add",text.slice(0,60));
+   }
+   if(session.step==="add_response") {
+    const label=session.target;
+    const colorRow=await first(db,"SELECT target FROM admin_sessions WHERE user_id=?",from.id);
+    const color=colorRow?.target||"blue";
+    const r=await run(db,"INSERT INTO custom_buttons(label,color,response) VALUES(?,?,?)",label,color,text.slice(0,3500));
+    const id=r.meta.last_row_id, callback="custom_"+id;
+    await run(db,"INSERT OR IGNORE INTO bot_buttons(callback_data,label,color) VALUES(?,?,?)",callback,label,color);
+    await run(db,"DELETE FROM admin_sessions WHERE user_id=?",from.id);
+    return adminPanel(env,db,chat);
+   }
+  }
   if(text.startsWith("/confirm ")) {
    const id=Number(text.split(/\s+/)[1]), o=await first(db,"SELECT * FROM orders WHERE id=?",id);
    if(!o) return send(env,chat,"الطلب غير موجود.");
