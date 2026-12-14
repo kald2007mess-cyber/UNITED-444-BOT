@@ -15,6 +15,7 @@ const schema = [
 ];
 async function init(db) {
  for (const sql of schema) await db.prepare(sql).run();
+ await db.prepare("ALTER TABLE products ADD COLUMN image_url TEXT").run().catch(()=>{});
 }
 const run = (db, sql, ...a) => db.prepare(sql).bind(...a).run();
 const first = (db, sql, ...a) => db.prepare(sql).bind(...a).first();
@@ -152,17 +153,17 @@ async function update(u,env,db,origin) {
    await send(env,o.user_id,"🎉 تم تسليم طلبك #"+id+":\n\n"+body); return send(env,chat,"📦 تم إرسال التسليم إلى العميل.");
   }
   if(text.startsWith("/addproduct ")) {
-   const a=text.slice(12).split("|").map(x=>x.trim()); if(a.length<5) return send(env,chat,"الاستخدام: /addproduct الفئة | الاسم | السعر | الوصف | نص التسليم");
+   const a=text.slice(12).split("|").map(x=>x.trim()); if(a.length<5) return send(env,chat,"الاستخدام: /addproduct الفئة | الاسم | السعر | الوصف | نص التسليم | رابط الصورة (اختياري)");
    const price=Number(a[2]); if(!a[0]||!a[1]||!Number.isFinite(price)||price<0) return send(env,chat,"بيانات غير صحيحة.");
    await run(db,"INSERT OR IGNORE INTO categories(name_ar) VALUES(?)",a[0]); const cat=await first(db,"SELECT id FROM categories WHERE name_ar=?",a[0]);
-   const r=await run(db,"INSERT INTO products(category_id,name,price,description,delivery_text) VALUES(?,?,?,?,?)",cat.id,a[1],price,a[3],a[4]);
+   const r=await run(db,"INSERT INTO products(category_id,name,price,description,delivery_text,image_url) VALUES(?,?,?,?,?,?)",cat.id,a[1],price,a[3],a[4],a[5]||null);
    return send(env,chat,"✅ تمت إضافة المنتج #"+r.meta.last_row_id);
   }
   if(text==="/products") { const r=await db.prepare("SELECT p.id,p.name,p.price,p.active,c.name_ar category FROM products p LEFT JOIN categories c ON c.id=p.category_id ORDER BY p.id DESC").all(); return send(env,chat,r.results?.length?r.results.map(p=>"#"+p.id+" "+p.name+" · "+p.category+" · "+p.price+" USD · "+(p.active?"نشط":"متوقف")).join("\n"):"لا توجد منتجات."); }
   if(text.startsWith("/hideproduct ")) { const r=await run(db,"UPDATE products SET active=0 WHERE id=?",Number(text.split(/\s+/)[1])); return send(env,chat,r.meta.changes?"تم إخفاء المنتج.":"لم يتم العثور على المنتج."); }
   if(text==="/orders") { const r=await db.prepare("SELECT o.id,o.user_id,o.total,o.status,p.name FROM orders o JOIN products p ON p.id=o.product_id ORDER BY o.id DESC LIMIT 30").all(); return send(env,chat,r.results?.length?r.results.map(o=>"#"+o.id+" · "+o.name+" · "+o.total+" USD · "+o.status+" · user "+o.user_id).join("\n"):"لا توجد طلبات."); }
   if(text.startsWith("/balance ")) { const a=text.split(/\s+/),uid=Number(a[1]),amount=Number(a[2]),note=a.slice(3).join(" ")||"تعديل من الإدارة"; if(!uid||!Number.isFinite(amount)||amount===0) return send(env,chat,"الاستخدام: /balance USER_ID AMOUNT السبب"); await run(db,"UPDATE users SET balance=balance+? WHERE id=?",amount,uid); await run(db,"INSERT INTO transactions(user_id,amount,kind,note) VALUES(?,?,?,?)",uid,Math.abs(amount),amount>0?"credit":"debit",note); await send(env,chat,"تم تحديث رصيد المستخدم "+uid); return send(env,uid,"تم تحديث رصيد محفظتك بمقدار "+amount+" USD. السبب: "+note).catch(()=>{}); }
-  if(text==="/help") return send(env,chat,"أوامر الإدارة:\n/addproduct فئة | اسم | سعر | وصف | نص التسليم\n/products\n/hideproduct ID\n/orders\n/confirm ID\n/deliver ID | المحتوى\n/balance USER_ID AMOUNT السبب");
+  if(text==="/help") return send(env,chat,"أوامر الإدارة:\n/addproduct فئة | اسم | سعر | وصف | نص التسليم | رابط الصورة (اختياري)\n/products\n/hideproduct ID\n/orders\n/confirm ID\n/deliver ID | المحتوى\n/balance USER_ID AMOUNT السبب");
  }
  if(!(await gate(env,from.id))) {
   const rows=[]; if(env.CHANNEL_URL) rows.push([{text:"اشترك في القناة 🌐",url:env.CHANNEL_URL,style:"primary"}]); if(env.GROUP_URL) rows.push([{text:"انضم إلى المجموعة 💬",url:env.GROUP_URL,style:"primary"}]); rows.push([{text:"تحققت من الاشتراك ✔️",callback_data:"check",style:"success"}]);
@@ -205,7 +206,7 @@ async function miniApi(request,env) {
   const user=await miniUser(request,env),uid=user.id;
   if(request.method==="GET"&&path==="/api/bootstrap") {
    const u=await first(env.DB,"SELECT id,username,first_name,language,balance FROM users WHERE id=?",uid);
-   const products=await all(env.DB,"SELECT p.id,p.name,p.description,p.price,c.name_ar AS category FROM products p LEFT JOIN categories c ON c.id=p.category_id WHERE p.active=1 ORDER BY p.id DESC");
+   const products=await all(env.DB,"SELECT p.id,p.name,p.description,p.price,p.image_url,c.name_ar AS category FROM products p LEFT JOIN categories c ON c.id=p.category_id WHERE p.active=1 ORDER BY p.id DESC");
    const transactions=await all(env.DB,"SELECT amount,kind,note,created_at FROM transactions WHERE user_id=? ORDER BY id DESC LIMIT 10",uid);
    return Response.json({user:u||{id:uid,username:user.username,first_name:user.first_name},balance:Number(u?.balance||0),products:products.results||[],transactions:transactions.results||[]});
   }
