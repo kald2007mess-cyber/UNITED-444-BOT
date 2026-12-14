@@ -49,24 +49,24 @@ async function update(u,env,db) {
  await run(db,"INSERT INTO users(id,username,first_name,referred_by) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET username=excluded.username,first_name=excluded.first_name",from.id,from.username||null,from.first_name||"",start?.[1]&&Number(start[1])!==from.id?Number(start[1]):null);
  let user=await first(db,"SELECT language,balance FROM users WHERE id=?",from.id), L=user?.language||"ar", t=T[L]||T.ar;
  if(start) {
-  await send(env,chat,T.ar.welcome,{inline_keyboard:[[{text:"العربية 🇩🇿",callback_data:"lang_ar"}],[{text:"English 🇬🇧",callback_data:"lang_en"}],[{text:"Русский 🇷🇺",callback_data:"lang_ru"}]]}); return;
+  await send(env,chat,T.ar.welcome,{inline_keyboard:[[{text:"العربية 🇩🇿",callback_data:"lang_ar",style:"primary"}],[{text:"English 🇬🇧",callback_data:"lang_en",style:"primary"}],[{text:"Русский 🇷🇺",callback_data:"lang_ru",style:"primary"}]]}); return;
  }
  if(/^lang_(ar|en|ru)$/.test(data)) {
   L=data.slice(5); await run(db,"UPDATE users SET language=? WHERE id=?",L,from.id); t=T[L];
   if(!(await gate(env,from.id))) {
-   const rows=[]; if(env.CHANNEL_URL) rows.push([{text:"اشترك في القناة 🌐",url:env.CHANNEL_URL}]);
-   if(env.GROUP_URL) rows.push([{text:"انضم إلى المجموعة 💬",url:env.GROUP_URL}]);
-   rows.push([{text:"تحققت من الاشتراك ✔️",callback_data:"check"}]); await send(env,chat,t.gate,{inline_keyboard:rows}); return;
+   const rows=[]; if(env.CHANNEL_URL) rows.push([{text:"اشترك في القناة 🌐",url:env.CHANNEL_URL,style:"primary"}]);
+   if(env.GROUP_URL) rows.push([{text:"انضم إلى المجموعة 💬",url:env.GROUP_URL,style:"primary"}]);
+   rows.push([{text:"تحققت من الاشتراك ✔️",callback_data:"check",style:"success"}]); await send(env,chat,t.gate,{inline_keyboard:rows}); return;
   }
   await chooseShop(env,chat,L,db,from.id); return;
  }
- if(data==="check") { if(await gate(env,from.id)) await chooseShop(env,chat,L,db,from.id); else { const rows=[]; if(env.CHANNEL_URL) rows.push([{text:"اشترك في القناة 🌐",url:env.CHANNEL_URL}]); if(env.GROUP_URL) rows.push([{text:"انضم إلى المجموعة 💬",url:env.GROUP_URL}]); rows.push([{text:"لقد اشتركت ✔️",callback_data:"check"}]); await send(env,chat,t.gate,{inline_keyboard:rows}); } return; }
+ if(data==="check") { if(await gate(env,from.id)) await chooseShop(env,chat,L,db,from.id); else { const rows=[]; if(env.CHANNEL_URL) rows.push([{text:"اشترك في القناة 🌐",url:env.CHANNEL_URL,style:"primary"}]); if(env.GROUP_URL) rows.push([{text:"انضم إلى المجموعة 💬",url:env.GROUP_URL,style:"primary"}]); rows.push([{text:"لقد اشتركت ✔️",callback_data:"check",style:"success"}]); await send(env,chat,t.gate,{inline_keyboard:rows}); } return; }
  if(data==="shop_bot") { await home(env,db,chat,from.id); return; }
  
  if(data.startsWith("cat_")) {
   const ps=await all(db,"SELECT id,name,description,price FROM products WHERE category_id=? AND active=1 ORDER BY id",Number(data.slice(4)));
   if(!ps.results?.length) return send(env,chat,t.empty);
-  for(const p of ps.results) await send(env,chat,"💎 "+p.name+"\n"+(p.description||"")+"\n\n💰 "+Number(p.price).toFixed(2)+" USD",{inline_keyboard:[[{text:"🟣 اطلب الآن",callback_data:"buy_"+p.id}]]});
+  for(const p of ps.results) await send(env,chat,"💎 "+p.name+"\n"+(p.description||"")+"\n\n💰 "+Number(p.price).toFixed(2)+" USD",{inline_keyboard:[[{text:"🟣 اطلب الآن",callback_data:"buy_"+p.id,style:"success"}]]});
   return;
  }
  if(data.startsWith("buy_")) {
@@ -110,17 +110,17 @@ async function update(u,env,db) {
   if(text==="/help") return send(env,chat,"أوامر الإدارة:\n/addproduct فئة | اسم | سعر | وصف | نص التسليم\n/products\n/hideproduct ID\n/orders\n/confirm ID\n/deliver ID | المحتوى\n/balance USER_ID AMOUNT السبب");
  }
  if(!(await gate(env,from.id))) {
-  const rows=[]; if(env.CHANNEL_URL) rows.push([{text:"اشترك في القناة 🌐",url:env.CHANNEL_URL}]); if(env.GROUP_URL) rows.push([{text:"انضم إلى المجموعة 💬",url:env.GROUP_URL}]); rows.push([{text:"تحققت من الاشتراك ✔️",callback_data:"check"}]);
+  const rows=[]; if(env.CHANNEL_URL) rows.push([{text:"اشترك في القناة 🌐",url:env.CHANNEL_URL,style:"primary"}]); if(env.GROUP_URL) rows.push([{text:"انضم إلى المجموعة 💬",url:env.GROUP_URL,style:"primary"}]); rows.push([{text:"تحققت من الاشتراك ✔️",callback_data:"check",style:"success"}]);
   return send(env,chat,t.gate,{inline_keyboard:rows});
  }
  
  if(text===t.methods) return send(env,chat,"💳 طرق الدفع المعتمدة حالياً: الدفع اليدوي عبر وسيط. لن يتم التسليم قبل تأكيد الدفع.");
- if(text===t.shop) { const r=await db.prepare("SELECT c.id,c.name_ar,COUNT(p.id) n FROM categories c JOIN products p ON p.category_id=c.id WHERE p.active=1 GROUP BY c.id ORDER BY c.id").all(); if(!r.results?.length) return send(env,chat,t.empty); return send(env,chat,"🛍️ اختر فئة المنتجات:",{inline_keyboard:r.results.map(c=>[{text:"🟢 "+c.name_ar+" ("+c.n+")",callback_data:"cat_"+c.id}])}); }
+ if(text===t.shop) { const r=await db.prepare("SELECT c.id,c.name_ar,COUNT(p.id) n FROM categories c JOIN products p ON p.category_id=c.id WHERE p.active=1 GROUP BY c.id ORDER BY c.id").all(); if(!r.results?.length) return send(env,chat,t.empty); return send(env,chat,"🛍️ اختر فئة المنتجات:",{inline_keyboard:r.results.map(c=>[{text:"🟢 "+c.name_ar+" ("+c.n+")",callback_data:"cat_"+c.id,style:"success"}])}); }
  if(text===t.wallet) { const x=await first(db,"SELECT balance FROM users WHERE id=?",from.id); await send(env,chat,t.wallet.replace("BAL",Number(x?.balance||0).toFixed(2))); const r=await all(db,"SELECT amount,kind,note,created_at FROM transactions WHERE user_id=? ORDER BY id DESC LIMIT 8",from.id); if(r.results?.length) await send(env,chat,r.results.map(x=>(x.kind==="credit"?"➕":"➖")+" "+x.amount+" USD — "+x.note+" ("+x.created_at+")").join("\n")); return; }
  if(text===t.orders||text===t.verify) { const r=await db.prepare("SELECT o.id,o.total,o.status,p.name FROM orders o JOIN products p ON p.id=o.product_id WHERE o.user_id=? ORDER BY o.id DESC LIMIT 15").bind(from.id).all(); return send(env,chat,r.results?.length?r.results.map(o=>"#"+o.id+" · "+o.name+"\n"+o.total+" USD · "+o.status).join("\n"):t.none); }
  if(text===t.ref) { const n=await first(db,"SELECT COUNT(*) n FROM users WHERE referred_by=?",from.id); return send(env,chat,"🔗 رابط دعوتك:\nhttps://t.me/"+env.BOT_USERNAME+"?start=ref_"+from.id+"\n\nعدد المدعوين: "+(n?.n||0)); }
  if(text===t.support) return send(env,chat,t.support);
- if(text===t.language) return send(env,chat,t.lang,{inline_keyboard:[[{text:"العربية 🇩🇿",callback_data:"lang_ar"}],[{text:"English 🇬🇧",callback_data:"lang_en"}],[{text:"Русский 🇷🇺",callback_data:"lang_ru"}]]});
+ if(text===t.language) return send(env,chat,t.lang,{inline_keyboard:[[{text:"العربية 🇩🇿",callback_data:"lang_ar",style:"primary"}],[{text:"English 🇬🇧",callback_data:"lang_en",style:"primary"}],[{text:"Русский 🇷🇺",callback_data:"lang_ru",style:"primary"}]]});
 }
 export default {
  async fetch(request,env) {
