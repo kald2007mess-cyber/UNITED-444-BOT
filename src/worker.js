@@ -17,7 +17,10 @@ const schema = [
 "CREATE TABLE IF NOT EXISTS custom_buttons (id INTEGER PRIMARY KEY AUTOINCREMENT, label TEXT NOT NULL, color TEXT DEFAULT 'blue', response TEXT NOT NULL, active INTEGER DEFAULT 1)",
 "CREATE TABLE IF NOT EXISTS admin_sessions (user_id INTEGER PRIMARY KEY, step TEXT NOT NULL, target TEXT DEFAULT '')"
 ];
-async function init(db) { for (const sql of schema) await db.prepare(sql).run(); }
+async function init(db) {
+ for (const sql of schema) await db.prepare(sql).run();
+ for (const sql of ["ALTER TABLE custom_buttons ADD COLUMN section TEXT NOT NULL DEFAULT 'main'","ALTER TABLE custom_buttons ADD COLUMN button_type TEXT NOT NULL DEFAULT 'response'","ALTER TABLE custom_buttons ADD COLUMN target_url TEXT NOT NULL DEFAULT ''"]) { try { await db.prepare(sql).run(); } catch {} }
+}
 const run = (db, sql, ...a) => db.prepare(sql).bind(...a).run();
 const first = (db, sql, ...a) => db.prepare(sql).bind(...a).first();
 const all = (db, sql, ...a) => db.prepare(sql).bind(...a).all();
@@ -73,49 +76,58 @@ async function adminPanel(env,db,chat) {
   [{text:"🌐 واجهة اللغة",callback_data:"admin_section_language"}],
   [{text:"📣 واجهة الاشتراك",callback_data:"admin_section_subscription"}],
   [{text:"🎁 واجهة العروض",callback_data:"admin_section_offers"}],
-  [{text:"➕ إضافة زر جديد",callback_data:"admin_add"}]
+  [{text:"➕ إضافة زر للواجهة الرئيسية",callback_data:"admin_add_main"}],
+  [{text:"➕ إضافة زر لواجهة الاشتراك",callback_data:"admin_add_subscription"}]
  ]});
 }
 async function adminSection(env,db,chat,section) {
  const defs={
-  main:{title:"🏠 أزرار الواجهة الرئيسية وكل شاشاتها",where:"callback_data LIKE 'home_%' OR callback_data LIKE 'cat_%' OR callback_data LIKE 'buy_%' OR callback_data='shop_bot'"},
-  language:{title:"🌐 أزرار واجهة اللغة",where:"callback_data LIKE 'lang_%'"},
-  subscription:{title:"📣 أزرار واجهة الاشتراك",where:"callback_data='check' OR callback_data LIKE 'url:%'"},
-  offers:{title:"🎁 أزرار واجهة العروض",where:"callback_data='home_announcements' OR callback_data LIKE 'custom_%'"}
+  main:{title:"🏠 الواجهة الرئيسية — جميع الأزرار والشاشات",sql:"callback_data NOT LIKE 'lang_%' AND callback_data<>'check' AND callback_data NOT LIKE 'url:%'"},
+  language:{title:"🌐 أزرار واجهة اللغة",sql:"callback_data LIKE 'lang_%'"},
+  subscription:{title:"📣 أزرار واجهة الاشتراك",sql:"callback_data='check' OR callback_data LIKE 'url:%' OR callback_data LIKE 'sub_custom_%'"},
+  offers:{title:"🎁 واجهة العروض",sql:"callback_data='home_announcements' OR callback_data LIKE 'custom_%'"}
  };
  const d=defs[section]; if(!d) return adminPanel(env,db,chat);
- const r=await all(db,"SELECT id,label FROM bot_buttons WHERE deleted=0 AND ("+d.where+") ORDER BY id ASC");
+ const r=await all(db,"SELECT id,label FROM bot_buttons WHERE deleted=0 AND ("+d.sql+") ORDER BY id ASC");
  const rows=(r.results||[]).map(b=>[{text:"🔘 "+b.label.slice(0,45),callback_data:"admin_pick_"+b.id}]);
- rows.push([{text:"↩️ رجوع إلى الواجهات",callback_data:"admin_home"}]);
+ rows.push([{text:"➕ إضافة زر",callback_data:"admin_add_"+section}]);
+ rows.push([{text:"↩️ رجوع إلى لوحة الإدارة",callback_data:"admin_home"}]);
  return send(env,chat,d.title+"\\n\\nاختر الزر الذي تريد إدارته:",{inline_keyboard:rows});
 }
 async function adminPick(env,db,chat,id) {
  const b=await first(db,"SELECT * FROM bot_buttons WHERE id=? AND deleted=0",id);
- if(!b) return send(env,chat,"لم أجد هذا الزر. حدّث قائمة الواجهة.");
+ if(!b) return send(env,chat,"لم أجد هذا الزر. حدّث قائمة الواجهة.",{inline_keyboard:[[{text:"↩️ رجوع",callback_data:"admin_home"}]]});
  return send(env,chat,"🔘 الزر المحدد:\\n"+b.label+"\\n\\nاختر ما تريد:",{inline_keyboard:[
   [{text:"🗑️ حذف",callback_data:"admin_delete_"+id},{text:"✏️ تعديل",callback_data:"admin_edit_"+id}],
-  [{text:"➡️ دخول",callback_data:"admin_enter_"+id}],
-  [{text:"↩️ رجوع",callback_data:"admin_home"}]
+  [{text:"➡️ دخول / معاينة",callback_data:"admin_enter_"+id}],
+  [{text:"↩️ رجوع إلى القائمة",callback_data:"admin_backpick_"+id}],
+  [{text:"🏠 لوحة الإدارة",callback_data:"admin_home"}]
  ]});
 }
 async function adminEnter(env,db,chat,id) {
  const b=await first(db,"SELECT * FROM bot_buttons WHERE id=? AND deleted=0",id);
  if(!b) return adminPanel(env,db,chat);
  const key=b.callback_data;
+ let body="🔎 معاينة الزر: "+b.label, markup={inline_keyboard:[]};
  if(key.startsWith("home_")) {
   const name=key.slice(5);
-  if(name==="language") return send(env,chat,T.ar.lang,{inline_keyboard:[[{text:"العربية 🇩🇿",callback_data:"lang_ar"},{text:"English 🇬🇧",callback_data:"lang_en"},{text:"Русский 🇷🇺",callback_data:"lang_ru"}]]});
-  if(name==="announcements") return send(env,chat,"📢 الإعلانات\\n\\nستظهر هنا إعلانات المتجر وآخر التحديثات والعروض.");
-  if(name==="mini") return send(env,chat,"📱 التطبيق المصغر غير مفعّل حالياً.");
-  if(name==="shop") return send(env,chat,"🛍️ معاينة واجهة التسوق\\nاختر فئة المنتجات من شاشة التسوق.");
-  if(name==="wallet") return send(env,chat,"👛 معاينة واجهة المحفظة\\nالرصيد: 0.00 USD");
-  if(name==="ref") return send(env,chat,"👥 معاينة برنامج الإحالة");
-  if(name==="support") return send(env,chat,T.ar.support);
+  if(name==="language") { body=T.ar.lang; markup.inline_keyboard.push([{text:"العربية 🇩🇿",callback_data:"lang_ar"},{text:"English 🇬🇧",callback_data:"lang_en"},{text:"Русский 🇷🇺",callback_data:"lang_ru"}]); }
+  else if(name==="announcements") body="📢 الإعلانات\\n\\nستظهر هنا إعلانات المتجر وآخر التحديثات والعروض.";
+  else if(name==="mini") body="📱 التطبيق المصغر غير مفعّل حالياً.";
+  else if(name==="shop") body="🛍️ معاينة واجهة التسوق\\nاختر فئة المنتجات من شاشة التسوق.";
+  else if(name==="wallet") body="👛 معاينة واجهة المحفظة\\nالرصيد: 0.00 USD";
+  else if(name==="ref") body="👥 معاينة برنامج الإحالة";
+  else if(name==="support") body=T.ar.support;
+  else if(name.startsWith("wallet_")) body="👛 معاينة أحد أزرار المحفظة: "+b.label;
+ } else if(key.startsWith("lang_")) {
+  body="🌐 اختر اللغة:"; markup.inline_keyboard.push([{text:"العربية 🇩🇿",callback_data:"lang_ar"}],[{text:"English 🇬🇧",callback_data:"lang_en"}],[{text:"Русский 🇷🇺",callback_data:"lang_ru"}]);
+ } else if(key==="check"||key.startsWith("url:")||key.startsWith("sub_custom_")) body=T.ar.gate;
+ else if(key.startsWith("custom_")) {
+  const c=await first(db,"SELECT response FROM custom_buttons WHERE id=? AND active=1",Number(key.slice(7)));
+  body=c?.response||"زر مخصص.";
  }
- if(key.startsWith("lang_")) return send(env,chat,"🌐 اختر اللغة:",{inline_keyboard:[[{text:"العربية 🇩🇿",callback_data:"lang_ar"}],[{text:"English 🇬🇧",callback_data:"lang_en"}],[{text:"Русский 🇷🇺",callback_data:"lang_ru"}]]});
- if(key==="check"||key.startsWith("url:")) return send(env,chat,T.ar.gate);
- if(key==="home_announcements"||key.startsWith("custom_")) return send(env,chat,"🎁 معاينة واجهة العروض والإعلانات");
- return send(env,chat,"تم فتح معاينة الزر: "+b.label);
+ markup.inline_keyboard.push([{text:"↩️ رجوع إلى إدارة الزر",callback_data:"admin_pick_"+id}]);
+ return send(env,chat,body,markup);
 }
 async function setAdminStep(db,uid,step,target="") {
  await run(db,"INSERT INTO admin_sessions(user_id,step,target) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET step=excluded.step,target=excluded.target",uid,step,String(target));
