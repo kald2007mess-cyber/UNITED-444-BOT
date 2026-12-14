@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111020"><title>UNITED 444</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#0e0d18;--panel:#19172a;--muted:#aaa6bd;--purple:#8054ed;--green:#159b65;--red:#c74757}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#38245e 0,transparent 48%),var(--bg);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:18px 15px 34px}
+header{padding:16px 4px 22px}h1{font-size:27px;margin:0 0 7px;font-weight:850;letter-spacing:.3px}.sub{color:var(--muted);font-size:13px;line-height:1.7}
+.balance{background:linear-gradient(120deg,#292044,#1a1930);border:1px solid #59428b;border-radius:18px;padding:17px;margin:0 0 22px;display:flex;justify-content:space-between;align-items:center}.balance small{color:#c9b9ef}.balance strong{font-size:22px}
+h2{font-size:17px;margin:22px 2px 13px}.chips{display:flex;gap:9px;overflow:auto;padding:2px 0 10px}.chip{border:1px solid #51436f;background:#211d34;color:#e6ddff;border-radius:22px;padding:9px 14px;white-space:nowrap}.chip.active{background:var(--purple);border-color:var(--purple);color:white}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.product{background:var(--panel);border:1px solid #302b45;border-radius:17px;padding:13px;min-width:0}.product .emoji{height:76px;border-radius:12px;background:linear-gradient(135deg,#30224c,#1d2b3b);display:grid;place-items:center;font-size:34px;margin-bottom:12px}.product h3{font-size:14px;margin:0 0 7px}.desc{color:var(--muted);font-size:12px;min-height:32px;line-height:1.5}.price{font-weight:800;margin:11px 0;color:#d7c8ff}.buy{width:100%;border:0;border-radius:11px;background:var(--green);color:white;font-weight:750;padding:11px;font-size:13px}
+.notice{padding:20px;text-align:center;color:var(--muted);background:var(--panel);border-radius:15px}.bottom{margin-top:25px;display:flex;gap:9px}.bottom button{flex:1;border:0;border-radius:12px;padding:13px;color:white;font-weight:700}.refresh{background:var(--purple)}.support{background:var(--red)}
+</style></head>
+<body>
+<header><h1>UNITED 444</h1><div class="sub">منتجات رقمية مميزة بأفضل الأسعار — تسوق بسهولة من داخل تيليجرام.</div></header>
+<section class="balance"><div><small>رصيد محفظتك</small><div class="sub">الرصيد المشترك مع البوت</div></div><strong>0.00 USD</strong></section>
+<h2>🛍️ المتجر</h2><div id="cats" class="chips"><button class="chip active" data-cat="all">الكل</button></div>
+<div id="products" class="grid"><div class="notice">جارٍ تحميل المنتجات…</div></div>
+<div class="bottom"><button class="refresh" onclick="loadCatalog()">تحديث المتجر</button><button class="support" onclick="showSupport()">الدعم</button></div>
+<script>
+const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();
+let catalog=[],active="all";
+function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function render(){const cats=document.getElementById("cats");cats.innerHTML='<button class="chip '+(active==="all"?"active":"")+'" data-cat="all">الكل</button>'+[...new Set(catalog.map(p=>p.category||"عام"))].map(c=>'<button class="chip '+(active===c?"active":"")+'" data-cat="'+safe(c)+'">'+safe(c)+'</button>').join("");cats.querySelectorAll("button").forEach(b=>b.onclick=()=>{active=b.dataset.cat;render()});const list=catalog.filter(p=>active==="all"||(p.category||"عام")===active);document.getElementById("products").innerHTML=list.length?list.map(p=>'<article class="product"><div class="emoji">💎</div><h3>'+safe(p.name)+'</h3><div class="desc">'+safe(p.description||"منتج رقمي مميز")+'</div><div class="price">'+Number(p.price).toFixed(2)+' USD</div><button class="buy" onclick="requestProduct('+Number(p.id)+')">اطلب عبر البوت</button></article>').join(""):'<div class="notice" style="grid-column:1/-1">لا توجد منتجات متاحة حالياً.</div>'}
+async function loadCatalog(){document.getElementById("products").innerHTML='<div class="notice">جارٍ تحميل المنتجات…</div>';try{const r=await fetch("/api/catalog");if(!r.ok)throw Error();const d=await r.json();catalog=d.products||[];render()}catch(e){document.getElementById("products").innerHTML='<div class="notice" style="grid-column:1/-1">تعذر تحميل المتجر. حاول التحديث لاحقاً.</div>'}}
+function requestProduct(id){if(tg?.showAlert)tg.showAlert("لإكمال الطلب، ارجع إلى محادثة UNITED 444 واستخدم زر التسوق.");else alert("أكمل الطلب من بوت UNITED 444.");}
+function showSupport(){tg?.showAlert("تواصل مع دعم UNITED 444 من محادثة البوت.")}
+loadCatalog();
+</script></body></html>
