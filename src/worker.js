@@ -72,13 +72,13 @@ async function walletScreen(env,db,chat,uid) {
   [{text:"↩️ رجوع",callback_data:"home_wallet_back"}]
  ]});
 }
-async function chooseShop(env,chat,L,db,uid) { return home(env,db,chat,uid); }
-async function home(env,db,chat,uid) {
+async function chooseShop(env,chat,L,db,uid,appUrl) { return home(env,db,chat,uid,appUrl); }
+async function home(env,db,chat,uid,appUrl) {
  const u=await first(db,"SELECT balance,language FROM users WHERE id=?",uid); const L=u?.language||"ar";
- const markup=kb(L); if(env.MINI_APP_URL) markup.inline_keyboard[1]=[{text:(T[L]||T.ar).mini,web_app:{url:env.MINI_APP_URL}}];
+ const markup=kb(L); if(appUrl) markup.inline_keyboard[1]=[{text:(T[L]||T.ar).mini,web_app:{url:appUrl}}];
  await send(env,chat,(T[L]||T.ar).home.replace("BAL",Number(u?.balance||0).toFixed(2)),markup);
 }
-async function update(u,env,db) {
+async function update(u,env,db,origin) {\n const appUrl=env.MINI_APP_URL||((origin||\"\").replace(/\\/$/,\"\")+\"/app\");
  const m=u.message, c=u.callback_query, from=m?.from||c?.from, chat=m?.chat?.id||c?.message?.chat?.id;
  if(!from) return;
  let text=m?.text||""; const data=c?.data||"";
@@ -90,12 +90,12 @@ async function update(u,env,db) {
  
   if(data.startsWith("home_")) {
    const key=data.slice(5);
-   if(key==="mini") return send(env,chat,"📱 افتح متجر UNITED 444 من الزر التالي.",env.MINI_APP_URL?{inline_keyboard:[[{text:"فتح المتجر",web_app:{url:env.MINI_APP_URL}}]]}:undefined);
+   if(key==="mini") return send(env,chat,"📱 افتح متجر UNITED 444 من الزر التالي.",appUrl?{inline_keyboard:[[{text:"فتح المتجر",web_app:{url:appUrl}}]]}:undefined);
    if(key==="wallet" || key==="wallet_refresh") return walletScreen(env,db,chat,from.id);
    if(key==="wallet_deposit") return send(env,chat,"➕ للإيداع، تواصل مع الوسيط لإتمام الدفع اليدوي. ستتم إضافة الرصيد بعد تأكيد الدفع.",{inline_keyboard:[[{text:"↩️ رجوع إلى المحفظة",callback_data:"home_wallet"}]]});
    if(key==="wallet_withdraw") return send(env,chat,"➖ السحب متاح بعد مراجعة الطلب. رسوم السحب: 6%. تواصل مع الوسيط لتقديم طلب السحب.",{inline_keyboard:[[{text:"↩️ رجوع إلى المحفظة",callback_data:"home_wallet"}]]});
    if(key==="wallet_send") return send(env,chat,"📤 ميزة إرسال الرصيد إلى مستخدم آخر غير مفعّلة حالياً.",{inline_keyboard:[[{text:"↩️ رجوع إلى المحفظة",callback_data:"home_wallet"}]]});
-   if(key==="wallet_back") return home(env,db,chat,from.id);
+   if(key==="wallet_back") return home(env,db,chat,from.id,appUrl);
    if(key==="ref") {
     const n=await first(db,"SELECT COUNT(*) n FROM users WHERE referred_by=?",from.id);
     return send(env,chat,"👥 برنامج الإحالة\n\n🔗 رابط دعوتك:\nhttps://t.me/"+env.BOT_USERNAME+"?start=ref_"+from.id+"\n\nعدد المدعوين: "+(n?.n||0),{inline_keyboard:[[{text:"↩️ رجوع",callback_data:"home_wallet_back"}]]});
@@ -112,10 +112,10 @@ async function update(u,env,db) {
    if(!(await gate(env,from.id))) {
     await send(env,chat,t.gate,await subscriptionKeyboard(env,db)); return;
    }
-   await chooseShop(env,chat,L,db,from.id); return;
+   await chooseShop(env,chat,L,db,from.id,appUrl); return;
   }
- if(data==="check") { if(await gate(env,from.id)) await chooseShop(env,chat,L,db,from.id); else await send(env,chat,t.gate,await subscriptionKeyboard(env,db)); return; }
- if(data==="shop_bot") { await home(env,db,chat,from.id); return; }
+ if(data==="check") { if(await gate(env,from.id)) await chooseShop(env,chat,L,db,from.id,appUrl); else await send(env,chat,t.gate,await subscriptionKeyboard(env,db)); return; }
+ if(data==="shop_bot") { await home(env,db,chat,from.id,appUrl); return; }
  
  if(data.startsWith("cat_")) {
   const ps=await all(db,"SELECT id,name,description,price FROM products WHERE category_id=? AND active=1 ORDER BY id",Number(data.slice(4)));
@@ -256,7 +256,7 @@ export default {
   if(request.method!=="POST") return new Response("Method Not Allowed",{status:405});
   if(!env.BOT_TOKEN||!env.DB) return new Response("Missing BOT_TOKEN or DB binding",{status:500});
   if(env.WEBHOOK_SECRET&&request.headers.get("X-Telegram-Bot-Api-Secret-Token")!==env.WEBHOOK_SECRET) return new Response("Unauthorized",{status:401});
-  try { await init(env.DB); await update(await request.json(),env,env.DB); return new Response("ok"); }
+  try { await init(env.DB); await update(await request.json(),env,env.DB,url.origin); return new Response("ok"); }
   catch(e) { console.error("UNITED 444 update failed",e); return new Response("Internal error",{status:500}); }
  }
 };
