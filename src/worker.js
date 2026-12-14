@@ -245,9 +245,19 @@ async function miniApi(request,env) {
 export default {
  async fetch(request,env) {
   const url=new URL(request.url);
-  if(request.method==="GET" && (url.pathname==="/app"||url.pathname==="/app/")) {
+  // Serve the Mini App explicitly before the webhook fallback.
+  if(request.method==="GET" && (
+   url.pathname==="/app" ||
+   url.pathname==="/app/" ||
+   url.pathname==="/app**" ||
+   url.pathname==="/index.html"
+  )) {
    if(!env.ASSETS) return new Response("Mini App assets binding is missing.",{status:500});
-   return env.ASSETS.fetch(new Request(new URL("/index.html",request.url),request));
+   const assetRequest=new Request(new URL("/index.html",url.origin),{
+    method:"GET",
+    headers:request.headers
+   });
+   return env.ASSETS.fetch(assetRequest);
   }
   if(url.pathname.startsWith("/api/")) {
    if(!env.DB||!env.BOT_TOKEN) return Response.json({error:"Missing DB or BOT_TOKEN"},{status:500});
