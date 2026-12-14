@@ -41,17 +41,17 @@ function kb(L) {
  const x=T[L]||T.ar;
  const b=(key,text,style)=>({text,callback_data:"home_"+key,style});
  return {inline_keyboard:[
-  [b("shop",x.shop,"success"),b("mini",x.mini,"primary")],
-  [b("wallet",x.wallet,"primary"),b("orders",x.orders,"primary")],
-  [b("verify",x.verify,"success"),b("methods",x.methods,"primary")],
-  [b("support",x.support,"primary"),b("ref",x.ref,"success")],
+  [b("shop",x.shop,"success")],
+  [b("mini",x.mini,"primary")],
+  [b("wallet_ref",L==="ar"?"👛 المحفظة / 👥 برنامج الإحالة":L==="en"?"👛 Wallet / 👥 Referral":"👛 Кошелёк / 👥 Приглашения","danger")],
+  [b("support",L==="ar"?"💬 الدعم / 📢 إعلانات":L==="en"?"💬 Support / 📢 Announcements":"💬 Поддержка / 📢 Объявления","success")],
   [b("language",x.language,"primary")]
  ]};
 }
 async function chooseShop(env,chat,L,db,uid) { return home(env,db,chat,uid); }
 async function home(env,db,chat,uid) {
  const u=await first(db,"SELECT balance,language FROM users WHERE id=?",uid); const L=u?.language||"ar";
- await send(env,chat,(T[L]||T.ar).home.replace("BAL",Number(u?.balance||0).toFixed(2)).replace("اضغط على \\"التسوق\\" أدناه للشراء مباشرةً من خلال البوت.","انقر على الأزرار أدناه للتسوق من خلال البوت، أو افتح التطبيق المصغر."),kb(L));
+ await send(env,chat,(T[L]||T.ar).home.replace("BAL",Number(u?.balance||0).toFixed(2)).replace("اضغط على \\"التسوق\\" أدناه للشراء مباشرةً من خلال البوت.","استخدم الأزرار أدناه للتسوق وإدارة حسابك."),kb(L));
 }
 async function update(u,env,db) {
  const m=u.message, c=u.callback_query, from=m?.from||c?.from, chat=m?.chat?.id||c?.message?.chat?.id;
@@ -64,7 +64,12 @@ async function update(u,env,db) {
   if(data.startsWith("home_")) {
    const key=data.slice(5);
    if(key==="mini") return send(env,chat,"📱 التطبيق المصغر غير مفعّل حالياً. يمكنك استخدام المتجر مباشرةً من أزرار البوت.");
-   const keys={shop:"shop",wallet:"wallet",orders:"orders",verify:"verify",methods:"methods",support:"support",ref:"ref",language:"language"};
+   if(key==="wallet_ref") {
+    const bal=await first(db,"SELECT balance FROM users WHERE id=?",from.id);
+    const n=await first(db,"SELECT COUNT(*) n FROM users WHERE referred_by=?",from.id);
+    return send(env,chat,"👛 رصيدك الحالي: "+Number(bal?.balance||0).toFixed(2)+" USD\\n\\n👥 رابط الإحالة:\\nhttps://t.me/"+env.BOT_USERNAME+"?start=ref_"+from.id+"\\n\\nعدد المدعوين: "+(n?.n||0));
+   }
+   const keys={shop:"shop",support:"support",language:"language"};
    if(keys[key]) text=t[keys[key]];
   }
  if(start) {
