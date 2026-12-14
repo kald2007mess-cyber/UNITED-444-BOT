@@ -45,7 +45,8 @@ async function sendPhotoMessage(env,chat,photo,caption,markup) {
 
 async function subscriptionKeyboard(env,db) {
  const rows=[];
- if(env.CHANNEL_URL) rows.push([{text:"اشترك في القناة 🌐",url:env.CHANNEL_URL,style:"primary"}]);
+ rows.push([{text:"اشترك في قناة UNITED FILES 📁",url:"https://t.me/UNITED_FILES",style:"primary"}]);
+ if(env.CHANNEL_URL && env.CHANNEL_URL!=="https://t.me/UNITED_FILES") rows.push([{text:"اشترك في القناة 🌐",url:env.CHANNEL_URL,style:"primary"}]);
  if(env.GROUP_URL) rows.push([{text:"انضم إلى المجموعة 💬",url:env.GROUP_URL,style:"primary"}]);
  rows.push([{text:"تحققت من الاشتراك ✔️",callback_data:"check",style:"success"}]);
  return {inline_keyboard:rows};
@@ -56,8 +57,10 @@ async function member(env, chat, uid) {
  try { const x=await tg(env,"getChatMember",{chat_id:chat,user_id:uid}); return ["creator","administrator","member"].includes(x.status); } catch { return false; }
 }
 async function gate(env,uid) {
- if(!env.CHANNEL_ID || !env.GROUP_ID) return true;
- return await member(env,env.CHANNEL_ID,uid) && await member(env,env.GROUP_ID,uid);
+ const checks=[member(env,"@UNITED_FILES",uid)];
+ if(env.CHANNEL_ID && env.CHANNEL_ID!=="@UNITED_FILES") checks.push(member(env,env.CHANNEL_ID,uid));
+ if(env.GROUP_ID) checks.push(member(env,env.GROUP_ID,uid));
+ return (await Promise.all(checks)).every(Boolean);
 }
 function kb(L) {
  const x=T[L]||T.ar;
@@ -205,9 +208,7 @@ async function update(u,env,db,origin) {
  if(/^lang_(ar|en|ru)$/.test(data)) {
   L=data.slice(5); await run(db,"UPDATE users SET language=? WHERE id=?",L,from.id); t=T[L];
    if(!(await gate(env,from.id))) {
-    await send(env,chat,t.gate,await subscriptionKeyboard(env,db)); return;
-   }
-   await chooseShop(env,chat,L,db,from.id,appUrl); return;
+   return send(env,chat,t.gate,await subscriptionKeyboard(env,db));
   }
  if(data==="check") { if(await gate(env,from.id)) await chooseShop(env,chat,L,db,from.id,appUrl); else await send(env,chat,t.gate,await subscriptionKeyboard(env,db)); return; }
  if(data==="shop_bot") { await home(env,db,chat,from.id,appUrl); return; }
