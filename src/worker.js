@@ -113,7 +113,7 @@ async function update(u,env,db,origin) {
 
   if(admin && text==="/admin") {
    await run(db,"DELETE FROM admin_product_drafts WHERE admin_id=?",from.id);
-   return send(env,chat,"🛠️ لوحة إدارة المنتجات\\nاختر اللعبة التي تريد إضافة منتج إليها:",{inline_keyboard:[
+   return send(env,chat,"🛠️ لوحة إدارة المنتجات\nاختر اللعبة التي تريد إضافة منتج إليها:",{inline_keyboard:[
     [{text:"PUBG ببجي",callback_data:"adm_game_pubg"}],
     [{text:"Free Fire فري فاير",callback_data:"adm_game_freefire"}],
     [{text:"Blood Strike بلود سترايك",callback_data:"adm_game_bloodstrike"}]
@@ -124,7 +124,7 @@ async function update(u,env,db,origin) {
     const key=data.slice(9), names={pubg:"ببجي",freefire:"فري فاير",bloodstrike:"بلود سترايك"};
     if(!names[key]) return send(env,chat,"اللعبة غير معروفة.");
     await run(db,"INSERT INTO admin_product_drafts(admin_id,category,step) VALUES(?,?,?) ON CONFLICT(admin_id) DO UPDATE SET category=excluded.category,image_file_id=NULL,name=NULL,duration=NULL,price=NULL,step=excluded.step,created_at=CURRENT_TIMESTAMP",from.id,names[key],"photo");
-    return send(env,chat,"🎮 الفئة: "+names[key]+"\\n\\nأرسل الآن صورة المنتج.");
+    return send(env,chat,"🎮 الفئة: "+names[key]+"\n\nأرسل الآن صورة المنتج.");
    }
    if(data==="adm_title_vip") {
     const d=await first(db,"SELECT * FROM admin_product_drafts WHERE admin_id=?",from.id);
@@ -153,7 +153,7 @@ async function update(u,env,db,origin) {
     const productId=r.meta.last_row_id;
     await run(db,"UPDATE products SET image_url=? WHERE id=?","/product-image/"+productId,productId);
     await run(db,"DELETE FROM admin_product_drafts WHERE admin_id=?",from.id);
-    return send(env,chat,"✅ تم نشر المنتج بنجاح!\\nرقم المنتج: #"+productId+"\\nالفئة: "+d.category+"\\nسيظهر الآن في تبويب "+d.category+".");
+    return send(env,chat,"✅ تم نشر المنتج بنجاح!\nرقم المنتج: #"+productId+"\nالفئة: "+d.category+"\nسيظهر الآن في تبويب "+d.category+".");
    }
    if(data==="adm_cancel") {
     await run(db,"DELETE FROM admin_product_drafts WHERE admin_id=?",from.id);
@@ -171,12 +171,12 @@ async function update(u,env,db,origin) {
   if(admin && text && !text.startsWith("/")) {
    const d=await first(db,"SELECT * FROM admin_product_drafts WHERE admin_id=?",from.id);
    if(d?.step==="price") {
-    const normalized=text.trim().replace(/\\s/g,"").replace(/\\$/,"").replace(",",".");
-    if(!/^\\d+(?:\\.\\d{1,2})?$/.test(normalized)||!Number.isFinite(Number(normalized))||Number(normalized)<=0) return send(env,chat,"السعر غير صالح. أرسل مثلاً: 1.00$");
+    const normalized=text.trim().replace(/\s/g,"").replace(/\$/,"").replace(",",".");
+    if(!/^\d+(?:\.\d{1,2})?$/.test(normalized)||!Number.isFinite(Number(normalized))||Number(normalized)<=0) return send(env,chat,"السعر غير صالح. أرسل مثلاً: 1.00$");
     const price=Number(normalized);
     await run(db,"UPDATE admin_product_drafts SET price=?,step='confirm' WHERE admin_id=?",price,from.id);
     const updated=await first(db,"SELECT * FROM admin_product_drafts WHERE admin_id=?",from.id);
-    const caption="معاينة المنتج\\n\\nالفئة: "+updated.category+"\\nالعنوان: "+updated.name+"\\nالمدة: "+updated.duration+"\\nالسعر: "+price.toFixed(2)+"$\\n\\nهل تريد نشره؟";
+    const caption="معاينة المنتج\n\nالفئة: "+updated.category+"\nالعنوان: "+updated.name+"\nالمدة: "+updated.duration+"\nالسعر: "+price.toFixed(2)+"$\n\nهل تريد نشره؟";
     return sendPhotoMessage(env,chat,updated.image_file_id,caption,{inline_keyboard:[
      [{text:"🟢 نشر",callback_data:"adm_publish"},{text:"🔴 إلغاء",callback_data:"adm_cancel"}]
     ]});
@@ -340,7 +340,7 @@ export default {
    });
    return env.ASSETS.fetch(assetRequest);
   }
-  const productImage=url.pathname.match(/^\\/product-image\\/(\\d+)$/);
+  const productImage=url.pathname.match(/^\/product-image\/(\d+)$/);
   if(request.method==="GET" && productImage) {
    if(!env.DB||!env.BOT_TOKEN) return new Response("Not found",{status:404});
    try {
