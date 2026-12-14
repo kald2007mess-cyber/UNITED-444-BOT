@@ -141,6 +141,20 @@ async function colorChoices(env,db,chat,uid,forWhat,target) {
   [{text:"↩️ إلغاء",callback_data:"admin_home"}]
  ]});
 }
+async function subscriptionKeyboard(env,db) {
+ const configured=await all(db,"SELECT id,label,button_type,target_url,color FROM custom_buttons WHERE active=1 AND section='subscription' ORDER BY id");
+ const rows=[];
+ for(const b of (configured.results||[])) {
+  if(b.button_type==="url" && b.target_url) rows.push([{text:b.label,url:b.target_url,style:telegramStyle(b.color)}]);
+  else if(b.button_type==="response") rows.push([{text:b.label,callback_data:"sub_custom_"+b.id,style:telegramStyle(b.color)}]);
+ }
+ if(!configured.results?.length) {
+  if(env.CHANNEL_URL) rows.push([{text:"اشترك في القناة 🌐",url:env.CHANNEL_URL,style:"primary"}]);
+  if(env.GROUP_URL) rows.push([{text:"انضم إلى المجموعة 💬",url:env.GROUP_URL,style:"primary"}]);
+ }
+ rows.push([{text:"تحققت من الاشتراك ✔️",callback_data:"check",style:"success"}]);
+ return {inline_keyboard:rows};
+}
 async function member(env, chat, uid) {
  if(!chat) return false;
  try { const x=await tg(env,"getChatMember",{chat_id:chat,user_id:uid}); return ["creator","administrator","member"].includes(x.status); } catch { return false; }
@@ -177,7 +191,7 @@ async function chooseShop(env,chat,L,db,uid) { return home(env,db,chat,uid); }
 async function home(env,db,chat,uid) {
  const u=await first(db,"SELECT balance,language FROM users WHERE id=?",uid); const L=u?.language||"ar";
  const markup=kb(L);
- const custom=await all(db,"SELECT id,label,color FROM custom_buttons WHERE active=1 ORDER BY id");
+ const custom=await all(db,"SELECT id,label,color FROM custom_buttons WHERE active=1 AND section='main' ORDER BY id");
  for(const b of (custom.results||[])) markup.inline_keyboard.push([{text:b.label,callback_data:"custom_"+b.id,style:telegramStyle(b.color)}]);
  await send(env,chat,(T[L]||T.ar).home.replace("BAL",Number(u?.balance||0).toFixed(2)),markup);
 }
