@@ -10,7 +10,8 @@ const schema = [
 "CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name_ar TEXT NOT NULL UNIQUE)",
 "CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY AUTOINCREMENT, category_id INTEGER, name TEXT NOT NULL, description TEXT DEFAULT '', price REAL NOT NULL, delivery_text TEXT DEFAULT '', active INTEGER DEFAULT 1, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
 "CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, product_id INTEGER NOT NULL, quantity INTEGER NOT NULL DEFAULT 1, total REAL NOT NULL, status TEXT NOT NULL DEFAULT 'pending_payment', created_at TEXT DEFAULT CURRENT_TIMESTAMP, paid_at TEXT, delivered_at TEXT)",
-"CREATE TABLE IF NOT EXISTS transactions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, amount REAL NOT NULL, kind TEXT NOT NULL, note TEXT DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP)"
+"CREATE TABLE IF NOT EXISTS transactions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, amount REAL NOT NULL, kind TEXT NOT NULL, note TEXT DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
+"CREATE TABLE IF NOT EXISTS chat_messages (chat_id INTEGER PRIMARY KEY, message_id INTEGER NOT NULL)"
 ];
 async function init(db) { for (const sql of schema) await db.prepare(sql).run(); }
 const run = (db, sql, ...a) => db.prepare(sql).bind(...a).run();
@@ -21,7 +22,13 @@ ar:{shop:"🛍️ التسوق",wallet:"👛 المحفظة",orders:"📦 طلب
 en:{shop:"🛍️ Shop",wallet:"👛 Wallet",orders:"📦 My orders",verify:"🔎 Verify",ref:"👥 Referral",support:"💬 Support",language:"🌐 Language",welcome:"💜 Welcome to UNITED 444\nDigital products. Delivery follows payment confirmation.\n\nChoose your language:",gate:"📣 Join our channel and group, then tap “I joined”.",home:"💜 Welcome to UNITED 444\nBalance: BAL USD\nChoose an action:",empty:"No products available yet.",none:"You have no orders yet.",wallet:"👛 Your balance: BAL USD",orders:"📦 Your orders:",paid:"Payment confirmed for order #",support:"Contact store support or the mediator.",lang:"Choose your language:",mediator:"Mediator is not configured. Contact support."},
 ru:{shop:"🛍️ Магазин",wallet:"👛 Кошелёк",orders:"📦 Заказы",verify:"🔎 Проверка",ref:"👥 Приглашения",support:"💬 Поддержка",language:"🌐 Язык",welcome:"💜 Добро пожаловать в UNITED 444\nЦифровые товары. Выдача после подтверждения оплаты.\n\nВыберите язык:",gate:"📣 Вступите в канал и группу, затем нажмите «Я вступил».",home:"💜 Добро пожаловать в UNITED 444\nБаланс: BAL USD\nВыберите действие:",empty:"Товаров пока нет.",none:"У вас пока нет заказов.",wallet:"👛 Ваш баланс: BAL USD",orders:"📦 Ваши заказы:",paid:"Оплата заказа #",support:"Обратитесь в поддержку магазина или к посреднику.",lang:"Выберите язык:",mediator:"Посредник не настроен. Свяжитесь с поддержкой."}
 };
-async function send(env, chat, text, markup) { return tg(env,"sendMessage",{chat_id:chat,text:text,reply_markup:markup}); }
+async function send(env, chat, text, markup) {
+ const previous = await first(env.DB,"SELECT message_id FROM chat_messages WHERE chat_id=?",chat).catch(()=>null);
+ if(previous?.message_id) await tg(env,"deleteMessage",{chat_id:chat,message_id:previous.message_id}).catch(()=>{});
+ const sent = await tg(env,"sendMessage",{chat_id:chat,text:text,reply_markup:markup});
+ await run(env.DB,"INSERT INTO chat_messages(chat_id,message_id) VALUES(?,?) ON CONFLICT(chat_id) DO UPDATE SET message_id=excluded.message_id",chat,sent.message_id);
+ return sent;
+}
 async function member(env, chat, uid) {
  if(!chat) return false;
  try { const x=await tg(env,"getChatMember",{chat_id:chat,user_id:uid}); return ["creator","administrator","member"].includes(x.status); } catch { return false; }
