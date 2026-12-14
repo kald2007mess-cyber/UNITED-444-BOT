@@ -171,8 +171,8 @@ async function update(u,env,db,origin) {
   if(admin && text && !text.startsWith("/")) {
    const d=await first(db,"SELECT * FROM admin_product_drafts WHERE admin_id=?",from.id);
    if(d?.step==="price") {
-    const normalized=text.trim().replace(/\s/g,"").replace(/\$/,"").replace(",",".");
-    if(!/^\d+(?:\.\d{1,2})?$/.test(normalized)||!Number.isFinite(Number(normalized))||Number(normalized)<=0) return send(env,chat,"السعر غير صالح. أرسل مثلاً: 1.00$");
+    const normalized=text.trim().replaceAll("$","").replaceAll(" ","").replaceAll(",",".");
+    if(!normalized||!Number.isFinite(Number(normalized))||Number(normalized)<=0) return send(env,chat,"السعر غير صالح. أرسل مثلاً: 1.00$");
     const price=Number(normalized);
     await run(db,"UPDATE admin_product_drafts SET price=?,step='confirm' WHERE admin_id=?",price,from.id);
     const updated=await first(db,"SELECT * FROM admin_product_drafts WHERE admin_id=?",from.id);
@@ -340,12 +340,12 @@ export default {
    });
    return env.ASSETS.fetch(assetRequest);
   }
-  const productImage=url.pathname.match(/^\/product-image\/(\d+)$/);
-  if(request.method==="GET" && productImage) {
+  const productImageId=url.pathname.startsWith("/product-image/")?Number(url.pathname.slice(15)):0;
+  if(request.method==="GET" && Number.isSafeInteger(productImageId) && productImageId>0) {
    if(!env.DB||!env.BOT_TOKEN) return new Response("Not found",{status:404});
    try {
     await init(env.DB);
-    const p=await first(env.DB,"SELECT image_file_id FROM products WHERE id=? AND active=1",Number(productImage[1]));
+    const p=await first(env.DB,"SELECT image_file_id FROM products WHERE id=? AND active=1",productImageId);
     if(!p?.image_file_id) return new Response("Not found",{status:404});
     const file=await tg(env,"getFile",{file_id:p.image_file_id});
     const imageResponse=await fetch("https://api.telegram.org/file/bot"+env.BOT_TOKEN+"/"+file.file_path);
