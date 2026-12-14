@@ -78,7 +78,8 @@ async function home(env,db,chat,uid,appUrl) {
  const markup=kb(L); if(appUrl) markup.inline_keyboard[1]=[{text:(T[L]||T.ar).mini,web_app:{url:appUrl}}];
  await send(env,chat,(T[L]||T.ar).home.replace("BAL",Number(u?.balance||0).toFixed(2)),markup);
 }
-async function update(u,env,db,origin) {\n const appUrl=env.MINI_APP_URL||((origin||\"\").replace(/\\/$/,\"\")+\"/app\");
+async function update(u,env,db,origin) {
+ const appUrl=env.MINI_APP_URL||(origin ? origin.replace(/\/$/,"")+"/app" : "");
  const m=u.message, c=u.callback_query, from=m?.from||c?.from, chat=m?.chat?.id||c?.message?.chat?.id;
  if(!from) return;
  let text=m?.text||""; const data=c?.data||"";
