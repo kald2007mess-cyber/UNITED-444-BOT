@@ -159,8 +159,8 @@ body{padding-bottom:92px}
 const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();tg?.setHeaderColor?.("#0d0c11");tg?.setBackgroundColor?.("#0d0c11");
 let state={products:[],orders:[],user:{},balance:0,transactions:[]},category="all";const $=id=>document.getElementById(id);
 function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function toast(s){$("toast").textContent=s;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2300)}
-function modal(t,h){$("mtitle").textContent=t;$("mbody").innerHTML=h;$("modalbg").classList.add("show")}
+function toast(s){$("toast").textContent=translateText(s);$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2300)}
+function modal(t,h){$("mtitle").textContent=translateText(t);$("mbody").innerHTML=h;$("modalbg").classList.add("show")}
 function closeModal(){$("modalbg").classList.remove("show")}$("mclose").onclick=closeModal;$("modalbg").onclick=e=>{if(e.target===$("modalbg"))closeModal()};
 async function api(path,opt={}){let r=await fetch(path,{...opt,headers:{"content-type":"application/json","X-Telegram-Init-Data":tg?.initData||"",...(opt.headers||{})}}),j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||"تعذر الاتصال");return j}
 function tab(t){playTap();document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===t));document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===t));$("app").dataset.tab=t;if(t==="orders")loadOrders();if(t==="balance")loadBalance();tg?.HapticFeedback?.selectionChanged?.()}
