@@ -51,7 +51,7 @@ function kb(L) {
 async function chooseShop(env,chat,L,db,uid) { return home(env,db,chat,uid); }
 async function home(env,db,chat,uid) {
  const u=await first(db,"SELECT balance,language FROM users WHERE id=?",uid); const L=u?.language||"ar";
- await send(env,chat,(T[L]||T.ar).home.replace("BAL",Number(u?.balance||0).toFixed(2)).replace("اضغط على \\"التسوق\\" أدناه للشراء مباشرةً من خلال البوت.","استخدم الأزرار أدناه للتسوق وإدارة حسابك."),kb(L));
+ await send(env,chat,(T[L]||T.ar).home.replace("BAL",Number(u?.balance||0).toFixed(2)),kb(L));
 }
 async function update(u,env,db) {
  const m=u.message, c=u.callback_query, from=m?.from||c?.from, chat=m?.chat?.id||c?.message?.chat?.id;
