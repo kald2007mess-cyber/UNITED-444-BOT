@@ -112,7 +112,19 @@ async function update(u,env,db) {
 }
 export default {
  async fetch(request,env) {
-  if(request.method==="GET") return new Response("UNITED 444 webhook is ready.");
+  if(request.method==="GET") {
+   if(!env.BOT_TOKEN) return new Response("Missing BOT_TOKEN", {status:500});
+   try {
+    const webhookUrl = new URL(request.url);
+    webhookUrl.search = "";
+    webhookUrl.hash = "";
+    await tg(env,"setWebhook",{url:webhookUrl.toString()});
+    return new Response("UNITED 444 webhook connected to Telegram successfully.");
+   } catch(e) {
+    console.error("Webhook setup failed",e);
+    return new Response("Webhook setup failed. Check Worker logs.",{status:500});
+   }
+  }
   if(request.method!=="POST") return new Response("Method Not Allowed",{status:405});
   if(!env.BOT_TOKEN||!env.DB) return new Response("Missing BOT_TOKEN or DB binding",{status:500});
   if(env.WEBHOOK_SECRET&&request.headers.get("X-Telegram-Bot-Api-Secret-Token")!==env.WEBHOOK_SECRET) return new Response("Unauthorized",{status:401});
