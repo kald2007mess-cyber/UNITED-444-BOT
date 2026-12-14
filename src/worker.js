@@ -257,7 +257,6 @@ async function update(u,env,db) {
    }
    await chooseShop(env,chat,L,db,from.id); return;
   }
- }
  if(data==="check") { if(await gate(env,from.id)) await chooseShop(env,chat,L,db,from.id); else await send(env,chat,t.gate,await subscriptionKeyboard(env,db)); return; }
  if(data==="shop_bot") { await home(env,db,chat,from.id); return; }
  
@@ -292,7 +291,7 @@ async function update(u,env,db) {
     return send(env,chat,"📝 أرسل النص الذي سيظهر عند الضغط على الزر.");
    }
    if(session.step==="add_target") {
-    if(v.button_type==="url" && !/^https?:\\/\\//i.test(text.trim())) return send(env,chat,"⚠️ الرابط غير صحيح. أرسل رابطاً يبدأ بـ https:// أو http://.");
+    if(v.button_type==="url" && !/^https?:\/\//i.test(text.trim())) return send(env,chat,"⚠️ الرابط غير صحيح. أرسل رابطاً يبدأ بـ https:// أو http://.");
     v.target=text.trim().slice(0,3500);
     await setAdminStep(db,from.id,"add_color_pending",JSON.stringify(v));
     return send(env,chat,"🎨 اختر لون الزر:",{inline_keyboard:[
@@ -313,7 +312,7 @@ async function update(u,env,db) {
     ]});
    }
    if(session.step==="edit_target") {
-    if(v.button_type==="url" && !/^https?:\\/\\//i.test(text.trim())) return send(env,chat,"⚠️ الرابط غير صحيح. أرسل رابطاً يبدأ بـ https:// أو http://.");
+    if(v.button_type==="url" && !/^https?:\/\//i.test(text.trim())) return send(env,chat,"⚠️ الرابط غير صحيح. أرسل رابطاً يبدأ بـ https:// أو http://.");
     v.target=text.trim().slice(0,3500);
     await setAdminStep(db,from.id,"edit_confirm",JSON.stringify(v));
     return send(env,chat,"راجع التعديلات قبل الحفظ:\\n\\nالاسم: "+v.label+"\\nاللون: "+v.color+"\\nالوجهة: "+v.target,{inline_keyboard:[[{text:"💾 حفظ التعديلات",callback_data:"admin_confirmedit"}],[{text:"❌ إلغاء",callback_data:"admin_cancel"}]]});
