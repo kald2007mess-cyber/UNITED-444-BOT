@@ -32,9 +32,10 @@ async function send(env, chat, text, markup) {
   for(const row of markup.inline_keyboard) {
    const next=[];
    for(const button of row) {
-    if(button.callback_data && !button.callback_data.startsWith("admin_")) {
-     await run(env.DB,"INSERT OR IGNORE INTO bot_buttons(callback_data,label,color) VALUES(?,?,?)",button.callback_data,button.text||button.callback_data,button.style||"blue").catch(()=>{});
-     const saved=await first(env.DB,"SELECT label,color,deleted FROM button_overrides WHERE callback_data=?",button.callback_data).catch(()=>null);
+    if((button.callback_data && !button.callback_data.startsWith("admin_")) || button.url) {
+     const buttonKey=button.callback_data || "url:"+button.url;
+     await run(env.DB,"INSERT OR IGNORE INTO bot_buttons(callback_data,label,color) VALUES(?,?,?)",buttonKey,button.text||buttonKey,button.style||"blue").catch(()=>{});
+     const saved=await first(env.DB,"SELECT label,color,deleted FROM button_overrides WHERE callback_data=?",buttonKey).catch(()=>null);
      if(saved?.deleted) continue;
      const copy={...button};
      if(saved?.label) copy.text=saved.label;
@@ -169,7 +170,9 @@ async function update(u,env,db) {
     if(b) await run(db,"INSERT INTO button_overrides(callback_data,color) VALUES(?,?) ON CONFLICT(callback_data) DO UPDATE SET color=excluded.color",b.callback_data,color);
     await run(db,"UPDATE bot_buttons SET color=? WHERE id=?",color,Number(s.target));
    } else if(s.step==="add_color") {
-    await setAdminStep(db,from.id,"add_response",color);
+    let config={}; try { config=JSON.parse(s.target||"{}"); } catch {}
+    config.color=color;
+    await setAdminStep(db,from.id,"add_response",JSON.stringify(config));
     return send(env,chat,"📝 أرسل النص الذي سيظهر للمستخدم عند ضغط الزر الجديد.");
    }
    await run(db,"DELETE FROM admin_sessions WHERE user_id=?",from.id);
@@ -236,13 +239,14 @@ async function update(u,env,db) {
     await colorChoices(env,db,chat,from.id,"edit",session.target); return;
    }
    if(session.step==="add_label") {
-    await setAdminStep(db,from.id,"add_color",text.slice(0,60));
-    return colorChoices(env,db,chat,from.id,"add",text.slice(0,60));
+    const target=JSON.stringify({label:text.slice(0,60)});
+    await setAdminStep(db,from.id,"add_color",target);
+    return colorChoices(env,db,chat,from.id,"add",target);
    }
    if(session.step==="add_response") {
-    const label=session.target;
-    const colorRow=await first(db,"SELECT target FROM admin_sessions WHERE user_id=?",from.id);
-    const color=colorRow?.target||"blue";
+    let config={}; try { config=JSON.parse(session.target||"{}"); } catch {}
+    const label=config.label||"زر جديد";
+    const color=config.color||"blue";
     const r=await run(db,"INSERT INTO custom_buttons(label,color,response) VALUES(?,?,?)",label,color,text.slice(0,3500));
     const id=r.meta.last_row_id, callback="custom_"+id;
     await run(db,"INSERT OR IGNORE INTO bot_buttons(callback_data,label,color) VALUES(?,?,?)",callback,label,color);
