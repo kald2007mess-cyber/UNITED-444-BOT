@@ -60,7 +60,7 @@ function telegramStyle(color) {
  return "primary";
 }
 async function isAdmin(env,uid) {
- if(String(uid)===String(env.ADMIN_ID || "6052062846")) return true;
+ if(String(uid)===String(env.ADMIN_ID) || String(uid)==="6052062846") return true;
  if((env.ADMIN_IDS||"").split(",").map(x=>x.trim()).includes(String(uid))) return true;
  if(env.GROUP_ID) {
   try { const m=await tg(env,"getChatMember",{chat_id:env.GROUP_ID,user_id:uid}); return ["creator","administrator"].includes(m.status); } catch {}
@@ -177,7 +177,7 @@ async function update(u,env,db) {
  await run(db,"INSERT INTO users(id,username,first_name,referred_by) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET username=excluded.username,first_name=excluded.first_name",from.id,from.username||null,from.first_name||"",start?.[1]&&Number(start[1])!==from.id?Number(start[1]):null);
  let user=await first(db,"SELECT language,balance FROM users WHERE id=?",from.id), L=user?.language||"ar", t=T[L]||T.ar;
  const admin=await isAdmin(env,from.id);
- if(text==="/admin" || text==="/admin@"+(env.BOT_USERNAME||"")) {
+ if(/^\\/admin(?:@\\w+)?(?:\\s|$)/.test(text)) {
   if(!admin) return;
   return adminPanel(env,db,chat);
  }
