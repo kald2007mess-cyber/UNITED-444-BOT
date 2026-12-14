@@ -252,7 +252,11 @@ async function update(u,env,db) {
  }
  if(/^lang_(ar|en|ru)$/.test(data)) {
   L=data.slice(5); await run(db,"UPDATE users SET language=? WHERE id=?",L,from.id); t=T[L];
-  if(!(await gate(env,from.id))) {\n   await send(env,chat,t.gate,await subscriptionKeyboard(env,db)); return;\n  }\n  await chooseShop(env,chat,L,db,from.id); return;
+   if(!(await gate(env,from.id))) {
+    await send(env,chat,t.gate,await subscriptionKeyboard(env,db)); return;
+   }
+   await chooseShop(env,chat,L,db,from.id); return;
+  }
  }
  if(data==="check") { if(await gate(env,from.id)) await chooseShop(env,chat,L,db,from.id); else await send(env,chat,t.gate,await subscriptionKeyboard(env,db)); return; }
  if(data==="shop_bot") { await home(env,db,chat,from.id); return; }
