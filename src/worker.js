@@ -207,9 +207,9 @@ async function update(u,env,db,origin) {
  }
  if(/^lang_(ar|en|ru)$/.test(data)) {
   L=data.slice(5); await run(db,"UPDATE users SET language=? WHERE id=?",L,from.id); t=T[L];
-   if(!(await gate(env,from.id))) {
-   return send(env,chat,t.gate,await subscriptionKeyboard(env,db));
-  }
+  if(!(await gate(env,from.id))) { await send(env,chat,t.gate,await subscriptionKeyboard(env,db)); return; }
+  await chooseShop(env,chat,L,db,from.id,appUrl); return;
+ }
  if(data==="check") { if(await gate(env,from.id)) await chooseShop(env,chat,L,db,from.id,appUrl); else await send(env,chat,t.gate,await subscriptionKeyboard(env,db)); return; }
  if(data==="shop_bot") { await home(env,db,chat,from.id,appUrl); return; }
  
@@ -260,8 +260,7 @@ async function update(u,env,db,origin) {
   if(text==="/help") return send(env,chat,"أوامر الإدارة:\n/addproduct فئة | اسم | سعر | وصف | نص التسليم | رابط الصورة (اختياري)\n/products\n/hideproduct ID\n/orders\n/confirm ID\n/deliver ID | المحتوى\n/balance USER_ID AMOUNT السبب");
  }
  if(!(await gate(env,from.id))) {
-  const rows=[]; if(env.CHANNEL_URL) rows.push([{text:"اشترك في القناة 🌐",url:env.CHANNEL_URL,style:"primary"}]); if(env.GROUP_URL) rows.push([{text:"انضم إلى المجموعة 💬",url:env.GROUP_URL,style:"primary"}]); rows.push([{text:"تحققت من الاشتراك ✔️",callback_data:"check",style:"success"}]);
-  return send(env,chat,t.gate,{inline_keyboard:rows});
+  return send(env,chat,t.gate,await subscriptionKeyboard(env,db));
  }
  
  if(text===t.methods) return send(env,chat,"💳 طرق الدفع المعتمدة حالياً: الدفع اليدوي عبر وسيط. لن يتم التسليم قبل تأكيد الدفع.");
