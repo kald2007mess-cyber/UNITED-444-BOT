@@ -75,7 +75,7 @@ async function walletScreen(env,db,chat,uid) {
 async function chooseShop(env,chat,L,db,uid) { return home(env,db,chat,uid); }
 async function home(env,db,chat,uid) {
  const u=await first(db,"SELECT balance,language FROM users WHERE id=?",uid); const L=u?.language||"ar";
- const markup=kb(L);
+ const markup=kb(L); if(env.MINI_APP_URL) markup.inline_keyboard[1]=[{text:(T[L]||T.ar).mini,web_app:{url:env.MINI_APP_URL}}];
  await send(env,chat,(T[L]||T.ar).home.replace("BAL",Number(u?.balance||0).toFixed(2)),markup);
 }
 async function update(u,env,db) {
@@ -90,7 +90,7 @@ async function update(u,env,db) {
  
   if(data.startsWith("home_")) {
    const key=data.slice(5);
-   if(key==="mini") return send(env,chat,"📱 التطبيق المصغر غير مفعّل حالياً. يمكنك استخدام المتجر مباشرةً من أزرار البوت.");
+   if(key==="mini") return send(env,chat,"📱 افتح متجر UNITED 444 من الزر التالي.",env.MINI_APP_URL?{inline_keyboard:[[{text:"فتح المتجر",web_app:{url:env.MINI_APP_URL}}]]}:undefined);
    if(key==="wallet" || key==="wallet_refresh") return walletScreen(env,db,chat,from.id);
    if(key==="wallet_deposit") return send(env,chat,"➕ للإيداع، تواصل مع الوسيط لإتمام الدفع اليدوي. ستتم إضافة الرصيد بعد تأكيد الدفع.",{inline_keyboard:[[{text:"↩️ رجوع إلى المحفظة",callback_data:"home_wallet"}]]});
    if(key==="wallet_withdraw") return send(env,chat,"➖ السحب متاح بعد مراجعة الطلب. رسوم السحب: 6%. تواصل مع الوسيط لتقديم طلب السحب.",{inline_keyboard:[[{text:"↩️ رجوع إلى المحفظة",callback_data:"home_wallet"}]]});
@@ -176,8 +176,70 @@ async function update(u,env,db) {
  if(text===t.support) return send(env,chat,t.support);
  if(text===t.language) return send(env,chat,t.lang,{inline_keyboard:[[{text:"العربية 🇩🇿",callback_data:"lang_ar",style:"primary"}],[{text:"English 🇬🇧",callback_data:"lang_en",style:"primary"}],[{text:"Русский 🇷🇺",callback_data:"lang_ru",style:"primary"}]]});
 }
+
+async function hmac(keyBytes, message) {
+ const key=await crypto.subtle.importKey("raw",keyBytes,{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+ return new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(message)));
+}
+function hex(bytes){return [...bytes].map(b=>b.toString(16).padStart(2,"0")).join("");}
+async function miniUser(request,env) {
+ const raw=request.headers.get("X-Telegram-Init-Data")||"";
+ if(!raw||!env.BOT_TOKEN) throw new Error("افتح التطبيق من داخل بوت UNITED 444.");
+ const params=new URLSearchParams(raw), hash=params.get("hash"), authDate=Number(params.get("auth_date")||0);
+ if(!hash||!authDate||Math.abs(Date.now()/1000-authDate)>86400) throw new Error("انتهت صلاحية جلسة تيليجرام. أعد فتح التطبيق.");
+ const check=[...params.entries()].filter(([k])=>k!=="hash").sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>k+"="+v).join("\n");
+ const secret=await hmac(new TextEncoder().encode("WebAppData"),env.BOT_TOKEN);
+ const expected=hex(await hmac(secret,check));
+ if(expected.length!==hash.length) throw new Error("تعذر التحقق من حساب تيليجرام.");
+ let mismatch=0;for(let i=0;i<hash.length;i++) mismatch|=hash.charCodeAt(i)^expected.charCodeAt(i);
+ if(mismatch) throw new Error("بيانات تيليجرام غير صالحة.");
+ const user=JSON.parse(params.get("user")||"{}");
+ if(!user.id) throw new Error("لم يتم العثور على حساب تيليجرام.");
+ await run(env.DB,"INSERT INTO users(id,username,first_name) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET username=excluded.username,first_name=excluded.first_name",user.id,user.username||null,user.first_name||"");
+ return user;
+}
+async function miniApi(request,env) {
+ const url=new URL(request.url),path=url.pathname;
+ try {
+  const user=await miniUser(request,env),uid=user.id;
+  if(request.method==="GET"&&path==="/api/bootstrap") {
+   const u=await first(env.DB,"SELECT id,username,first_name,language,balance FROM users WHERE id=?",uid);
+   const products=await all(env.DB,"SELECT p.id,p.name,p.description,p.price,c.name_ar AS category FROM products p LEFT JOIN categories c ON c.id=p.category_id WHERE p.active=1 ORDER BY p.id DESC");
+   const transactions=await all(env.DB,"SELECT amount,kind,note,created_at FROM transactions WHERE user_id=? ORDER BY id DESC LIMIT 10",uid);
+   return Response.json({user:u||{id:uid,username:user.username,first_name:user.first_name},balance:Number(u?.balance||0),products:products.results||[],transactions:transactions.results||[]});
+  }
+  if(request.method==="GET"&&path==="/api/orders") {
+   const orders=await all(env.DB,"SELECT o.id,o.total,o.status,o.created_at,p.name FROM orders o JOIN products p ON p.id=o.product_id WHERE o.user_id=? ORDER BY o.id DESC LIMIT 50",uid);
+   return Response.json({orders:orders.results||[]});
+  }
+  if(request.method==="POST"&&path==="/api/orders") {
+   const body=await request.json(),productId=Number(body.product_id);
+   if(!Number.isSafeInteger(productId)||productId<1) return Response.json({error:"المنتج غير صالح."},{status:400});
+   const p=await first(env.DB,"SELECT id,name,price FROM products WHERE id=? AND active=1",productId);
+   if(!p) return Response.json({error:"هذا المنتج غير متاح حالياً."},{status:404});
+   const result=await run(env.DB,"INSERT INTO orders(user_id,product_id,quantity,total) VALUES(?,?,1,?)",uid,p.id,p.price);
+   const orderId=result.meta.last_row_id;
+   if(env.ADMIN_ID) await tg(env,"sendMessage",{chat_id:env.ADMIN_ID,text:"🆕 طلب جديد من Mini App #"+orderId+"\nالمستخدم: "+uid+"\nالمنتج: "+p.name+"\nالمبلغ: "+p.price+" USD\nبعد التحقق استخدم /confirm "+orderId}).catch(()=>{});
+   return Response.json({ok:true,order_id:orderId,status:"pending_payment"});
+  }
+  return Response.json({error:"المسار غير موجود."},{status:404});
+ } catch(e) {
+  return Response.json({error:e.message||"تعذر تنفيذ الطلب."},{status:401});
+ }
+}
+
 export default {
  async fetch(request,env) {
+  const url=new URL(request.url);
+  if(request.method==="GET" && (url.pathname==="/app"||url.pathname==="/app/")) {
+   if(!env.ASSETS) return new Response("Mini App assets binding is missing.",{status:500});
+   return env.ASSETS.fetch(new Request(new URL("/index.html",request.url),request));
+  }
+  if(url.pathname.startsWith("/api/")) {
+   if(!env.DB||!env.BOT_TOKEN) return Response.json({error:"Missing DB or BOT_TOKEN"},{status:500});
+   if(request.method!=="GET"&&request.method!=="POST") return Response.json({error:"Method not allowed"},{status:405});
+   return miniApi(request,env);
+  }
   if(request.method==="GET") {
    if(!env.BOT_TOKEN) return new Response("Missing BOT_TOKEN", {status:500});
    try {
