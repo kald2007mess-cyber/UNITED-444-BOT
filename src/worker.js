@@ -37,20 +37,36 @@ async function gate(env,uid) {
  if(!env.CHANNEL_ID || !env.GROUP_ID) return true;
  return await member(env,env.CHANNEL_ID,uid) && await member(env,env.GROUP_ID,uid);
 }
-function kb(L) { const x=T[L]||T.ar; const b=(text,style)=>({text,style}); return {keyboard:[[b(x.shop,"primary")],[b(x.wallet,"success"),b(x.orders,"primary")],[b(x.verify,"success"),b(x.methods,"primary")],[b(x.ref,"primary"),b(x.support,"success")],[b(x.language,"primary")]],resize_keyboard:true}; }
+function kb(L) {
+ const x=T[L]||T.ar;
+ const b=(key,text,style)=>({text,callback_data:"home_"+key,style});
+ return {inline_keyboard:[
+  [b("shop",x.shop,"success"),b("mini",x.mini,"primary")],
+  [b("wallet",x.wallet,"primary"),b("orders",x.orders,"primary")],
+  [b("verify",x.verify,"success"),b("methods",x.methods,"primary")],
+  [b("support",x.support,"primary"),b("ref",x.ref,"success")],
+  [b("language",x.language,"primary")]
+ ]};
+}
 async function chooseShop(env,chat,L,db,uid) { return home(env,db,chat,uid); }
 async function home(env,db,chat,uid) {
  const u=await first(db,"SELECT balance,language FROM users WHERE id=?",uid); const L=u?.language||"ar";
- await send(env,chat,(T[L]||T.ar).home.replace("BAL",Number(u?.balance||0).toFixed(2)),kb(L));
+ await send(env,chat,(T[L]||T.ar).home.replace("BAL",Number(u?.balance||0).toFixed(2)).replace("اضغط على \\"التسوق\\" أدناه للشراء مباشرةً من خلال البوت.","انقر على الأزرار أدناه للتسوق من خلال البوت، أو افتح التطبيق المصغر."),kb(L));
 }
 async function update(u,env,db) {
  const m=u.message, c=u.callback_query, from=m?.from||c?.from, chat=m?.chat?.id||c?.message?.chat?.id;
  if(!from) return;
- const text=m?.text||"", data=c?.data||"";
+ let text=m?.text||""; const data=c?.data||"";
  if(c) await tg(env,"answerCallbackQuery",{callback_query_id:c.id}).catch(()=>{});
  const start=text.match(/^\/start(?:\s+ref_(\d+))?/);
  await run(db,"INSERT INTO users(id,username,first_name,referred_by) VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET username=excluded.username,first_name=excluded.first_name",from.id,from.username||null,from.first_name||"",start?.[1]&&Number(start[1])!==from.id?Number(start[1]):null);
  let user=await first(db,"SELECT language,balance FROM users WHERE id=?",from.id), L=user?.language||"ar", t=T[L]||T.ar;
+  if(data.startsWith("home_")) {
+   const key=data.slice(5);
+   if(key==="mini") return send(env,chat,"📱 التطبيق المصغر غير مفعّل حالياً. يمكنك استخدام المتجر مباشرةً من أزرار البوت.");
+   const keys={shop:"shop",wallet:"wallet",orders:"orders",verify:"verify",methods:"methods",support:"support",ref:"ref",language:"language"};
+   if(keys[key]) text=t[keys[key]];
+  }
  if(start) {
   await send(env,chat,T.ar.welcome,{inline_keyboard:[[{text:"العربية 🇩🇿",callback_data:"lang_ar",style:"primary"}],[{text:"English 🇬🇧",callback_data:"lang_en",style:"primary"}],[{text:"Русский 🇷🇺",callback_data:"lang_ru",style:"primary"}]]}); return;
  }
