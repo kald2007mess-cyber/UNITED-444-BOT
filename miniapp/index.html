@@ -79,6 +79,53 @@ body{padding-bottom:135px}
  #profile .ico{width:34px;height:34px;flex-basis:34px}
  #profile .section{margin-top:5px}
 }
+
+/* Compact store and balance screens; compact fixed four-tab navigation */
+.nav{height:76px;width:min(90%,520px);bottom:calc(8px + env(safe-area-inset-bottom));padding:5px 8px;border-radius:42px}
+.nav button{font-size:12px;gap:2px}
+.nav i{width:27px;height:27px;font-size:22px}
+.nav i svg{width:24px;height:24px}
+body{padding-bottom:92px}
+#store.page,#balance.page{padding:12px 14px 94px;min-height:calc(100dvh - 76px)}
+#store h1{font-size:25px;line-height:1.15;margin-bottom:5px}
+#store .sub{font-size:12px;line-height:1.45}
+#store .banner{height:145px;border-radius:21px;margin:13px 0 12px;padding:13px}
+#store .banner:before{font-size:82px}
+#store .banner-copy{bottom:13px;right:13px}
+#store .tag{font-size:11px;padding:5px 9px}
+#store .banner-title{font-size:18px;margin-top:7px}
+#store .dots{font-size:12px;margin:-4px 0 9px}
+#store .chips{gap:7px;padding:3px 0 11px}
+#store .chip{font-size:12px;padding:8px 12px}
+#store .products{gap:9px}
+#store .product{border-radius:19px}
+#store .pimg{height:100px}
+#store .pinfo{padding:9px}
+#store .pname{font-size:13px;min-height:36px;line-height:1.35}
+#store .meta{margin-top:6px}
+#store .price{font-size:15px}
+#store .stock{font-size:10px}
+#store .buy{font-size:12px;padding:9px;margin-top:7px}
+#balance.page{padding-top:10px}
+#balance .balance-top{padding:22px 5px 14px}
+#balance .balance-label{font-size:14px}
+#balance .balance-value{font-size:48px;line-height:1.1;margin:5px 0 15px}
+#balance .actions{gap:9px}
+#balance .topup{font-size:14px;padding:12px 21px}
+#balance .round{width:48px;height:48px;font-size:22px}
+#balance .methods{font-size:11px;margin:13px 0 18px}
+#balance h2{font-size:14px;margin:15px 7px 9px}
+#balance .panel{border-radius:20px}
+#balance .payempty{min-height:100px;height:100px;font-size:14px}
+@media(max-width:390px){
+ #store.page,#balance.page{padding-left:12px;padding-right:12px}
+ #store .pimg{height:88px}
+ #store .pinfo{padding:8px}
+ #store .pname{font-size:12px}
+ #store .price{font-size:14px}
+ #balance .balance-value{font-size:44px}
+}
+
 </style></head><body><div id="app" data-tab="store">
 <section id="store" class="page active"><h1>UNITED 444</h1><div class="sub">منتجات رقمية مميزة — اكتشف أحدث العروض والمنتجات.</div><div class="banner"><div class="banner-copy"><span class="tag">● عروض المتجر</span><div class="banner-title">اكتشف منتجات UNITED 444</div></div></div><div class="dots">━━━━ ● ● ●</div><div id="cats" class="chips"><button class="chip active" data-cat="all">الكل</button></div><div id="products" class="products"><div class="panel empty">جارٍ تحميل المنتجات…</div></div></section>
 <section id="orders" class="page"><div class="orders-head"><h1>الطلبات</h1><div class="sub">كل ما اشتريته وكيفية استخدامه</div></div><div id="orderList" class="panel"><div class="orderempty">جارٍ تحميل الطلبات…</div></div></section>
