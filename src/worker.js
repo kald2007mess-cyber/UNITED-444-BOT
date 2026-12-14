@@ -81,7 +81,18 @@ async function home(env,db,chat,uid,appUrl) {
  await send(env,chat,(T[L]||T.ar).home.replace("BAL",Number(u?.balance||0).toFixed(2)),markup);
 }
 async function update(u,env,db,origin) {
- const appUrl=env.MINI_APP_URL||(origin ? origin.replace(/\/$/,"")+"/app" : "");
+ const configured=String(env.MINI_APP_URL||"").trim();
+ const base=configured||origin||"";
+ let appUrl="";
+ if(base) {
+  try {
+   const target=new URL(base);
+   if(!target.pathname||target.pathname==="/") target.pathname="/app";
+   else if(target.pathname.replace(/\/$/,"")!=="/app") target.pathname=target.pathname.replace(/\/$/,"")+"/app";
+   target.search=""; target.hash="";
+   appUrl=target.toString().replace(/\/$/,"");
+  } catch { appUrl=origin?origin.replace(/\/$/,"")+"/app":""; }
+ }
  const m=u.message, c=u.callback_query, from=m?.from||c?.from, chat=m?.chat?.id||c?.message?.chat?.id;
  if(!from) return;
  let text=m?.text||""; const data=c?.data||"";
