@@ -33,7 +33,10 @@ async function member(env, chat, uid) {
  if(!chat) return false;
  try { const x=await tg(env,"getChatMember",{chat_id:chat,user_id:uid}); return ["creator","administrator","member"].includes(x.status); } catch { return false; }
 }
-async function gate(env,uid) { return !!(env.CHANNEL_ID && env.GROUP_ID && await member(env,env.CHANNEL_ID,uid) && await member(env,env.GROUP_ID,uid)); }
+async function gate(env,uid) {
+ if(!env.CHANNEL_ID || !env.GROUP_ID) return true;
+ return await member(env,env.CHANNEL_ID,uid) && await member(env,env.GROUP_ID,uid);
+}
 function kb(L) { const x=T[L]||T.ar; const b=(text,style)=>({text,style}); return {keyboard:[[b(x.shop,"primary")],[b(x.wallet,"success"),b(x.orders,"primary")],[b(x.verify,"success"),b(x.methods,"primary")],[b(x.ref,"primary"),b(x.support,"success")],[b(x.language,"primary")]],resize_keyboard:true}; }
 async function chooseShop(env,chat,L,db,uid) { return home(env,db,chat,uid); }
 async function home(env,db,chat,uid) {
