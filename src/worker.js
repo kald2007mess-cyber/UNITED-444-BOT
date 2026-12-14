@@ -43,9 +43,8 @@ function kb(L) {
  return {inline_keyboard:[
   [b("shop",x.shop,"success")],
   [b("mini",x.mini,"primary")],
-  [b("wallet",L==="ar"?"👛 المحفظة":L==="en"?"👛 Wallet":"👛 Кошелёк","success")],
-  [b("ref",L==="ar"?"👥 برنامج الإحالة":L==="en"?"👥 Referral":"👥 Приглашения","primary")],
-  [b("support",L==="ar"?"💬 الدعم / 📢 إعلانات":L==="en"?"💬 Support / 📢 Announcements":"💬 Поддержка / 📢 Объявления","success")],
+  [b("wallet",L==="ar"?"👛 المحفظة":L==="en"?"👛 Wallet":"👛 Кошелёк","success"),b("ref",L==="ar"?"👥 برنامج الإحالة":L==="en"?"👥 Referral":"👥 Приглашения","primary")],
+  [b("support",L==="ar"?"💬 الدعم":L==="en"?"💬 Support":"💬 Поддержка","success"),b("announcements",L==="ar"?"📢 الإعلانات":L==="en"?"📢 Announcements":"📢 Объявления","primary")],
   [b("language",x.language,"primary")]
  ]};
 }
@@ -87,6 +86,7 @@ async function update(u,env,db) {
     const n=await first(db,"SELECT COUNT(*) n FROM users WHERE referred_by=?",from.id);
     return send(env,chat,"👥 برنامج الإحالة\n\n🔗 رابط دعوتك:\nhttps://t.me/"+env.BOT_USERNAME+"?start=ref_"+from.id+"\n\nعدد المدعوين: "+(n?.n||0),{inline_keyboard:[[{text:"↩️ رجوع",callback_data:"home_wallet_back"}]]});
    }
+   if(key==="announcements") return send(env,chat,"📢 الإعلانات\n\nستظهر هنا إعلانات المتجر وآخر التحديثات والعروض.");
    const keys={shop:"shop",support:"support",language:"language"};
    if(keys[key]) text=t[keys[key]];
   }
