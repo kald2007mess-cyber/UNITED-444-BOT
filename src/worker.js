@@ -128,14 +128,16 @@ async function update(u,env,db,origin) {
    if(!admin) return send(env,chat,"⛔ ليس لديك صلاحية دخول لوحة الإدارة.\n\nتحقق من أن متغير ADMIN_ID في Cloudflare يحتوي على رقم حساب Telegram الخاص بالمسؤول، ثم أعد المحاولة.");
    await run(db,"DELETE FROM admin_product_drafts WHERE admin_id=?",from.id);
    return send(env,chat,"🛠️ لوحة إدارة المنتجات\nاختر اللعبة التي تريد إضافة منتج إليها:",{inline_keyboard:[
-    [{text:"PUBG ببجي",callback_data:"adm_game_pubg"}],
-    [{text:"Free Fire فري فاير",callback_data:"adm_game_freefire"}],
-    [{text:"Blood Strike بلود سترايك",callback_data:"adm_game_bloodstrike"}]
+    [{text:"🔴 OXIDE أوكسيد",callback_data:"adm_game_oxide"}],
+    [{text:"🔵 PUBG ببجي",callback_data:"adm_game_pubg"}],
+    [{text:"🟢 Free Fire فري فاير",callback_data:"adm_game_freefire"}],
+    [{text:"🔴 Blood Strike بلود سترايك",callback_data:"adm_game_bloodstrike"}],
+    [{text:"🟣 8 Ball",callback_data:"adm_game_8ball"}]
    ]});
   }
   if(admin && data.startsWith("adm_")) {
    if(data.startsWith("adm_game_")) {
-    const key=data.slice(9), names={pubg:"ببجي",freefire:"فري فاير",bloodstrike:"بلود سترايك"};
+    const key=data.slice(9), names={oxide:"أوكسيد",pubg:"ببجي",freefire:"فري فاير",bloodstrike:"بلود سترايك","8ball":"8 Ball"};
     if(!names[key]) return send(env,chat,"اللعبة غير معروفة.");
     await run(db,"INSERT INTO admin_product_drafts(admin_id,category,step) VALUES(?,?,?) ON CONFLICT(admin_id) DO UPDATE SET category=excluded.category,image_file_id=NULL,name=NULL,duration=NULL,price=NULL,step=excluded.step,created_at=CURRENT_TIMESTAMP",from.id,names[key],"photo");
     return send(env,chat,"🎮 الفئة: "+names[key]+"\n\nأرسل الآن صورة المنتج.");
