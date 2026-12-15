@@ -248,9 +248,52 @@ $("tap").onclick=renderTapChoices;
 document.querySelectorAll("[data-info]").forEach(b=>b.onclick=()=>modal(b.dataset.info,"<p>معلومات "+safe(b.dataset.info)+" الخاصة بمتجر UNITED 444.</p>"));
 const openTopup=()=>{
  const en=selectedLanguage==="English 🇬🇧",ru=selectedLanguage==="Русский 🇷🇺";
- const T=en?{title:"💳 Top up store balance",intro:"Add funds to your UNITED 444 store balance and use them to buy products and services.",rate:"1 USDT = 1 USD",before:"⚠️ Before you top up",fee:"Withdrawals are available with a 6% fee.",network:"Withdrawals are paid in USDT via BEP20.",refund:"Top-ups are non-refundable; withdrawal rules and fees apply.",amount:"💰 Enter top-up amount",amountHint:"Amount in USD ($)",choose:"Choose an amount or enter your own:",method:"Choose payment method",usdt:"USDT",networks:"TRON · BNB Chain · TON",binance:"Binance Pay",binanceDesc:"Pay using your Binance ID. Network fees may not apply.",visa:"VISA",visaDesc:"Buy USDT with your bank card and add it to your store balance.",summary:"Order summary",currency:"Currency",credit:"Balance to be credited",submit:"🟢 Continue top up",cancel:"Cancel",notice:"Payment methods are displayed for selection. Payment is completed only after confirmation by support."}:ru?{title:"💳 Пополнить баланс магазина",intro:"Добавьте средства на баланс UNITED 444 для покупки товаров и услуг.",rate:"1 USDT = 1 USD",before:"⚠️ Перед пополнением",fee:"Вывод средств доступен с комиссией 6%.",network:"Вывод производится в USDT через BEP20.",refund:"Пополнения не возвращаются; действуют правила и комиссии вывода.",amount:"💰 Сумма пополнения",amountHint:"Сумма в USD ($)",choose:"Выберите сумму или введите свою:",method:"Способ оплаты",usdt:"USDT",networks:"TRON · BNB Chain · TON",binance:"Binance Pay",binanceDesc:"Оплата через Binance ID. Без комиссии сети, если поддерживается.",visa:"VISA",visaDesc:"Покупка USDT банковской картой с зачислением на баланс.",summary:"Итог операции",currency:"Валюта",credit:"Будет зачислено",submit:"🟢 Продолжить пополнение",cancel:"Отмена",notice:"Способы оплаты пока доступны только для выбора. Зачисление — после подтверждения поддержки."}:{title:"💳 شحن رصيد المتجر",intro:"أضف الأموال إلى رصيدك في متجر UNITED 444 واستخدمها لشراء المنتجات والخدمات.",rate:"1 USDT = 1 USD",before:"⚠️ قبل الشحن",fee:"يمكنك طلب سحب رصيدك لاحقًا مقابل رسوم 6%.",network:"يتم السحب بعملة USDT عبر شبكة BEP20.",refund:"عمليات الشحن غير قابلة للاسترداد؛ وتُطبق رسوم وقواعد السحب المعتمدة.",amount:"💰 أدخل مبلغ الشحن",amountHint:"المبلغ بالدولار ($)",choose:"اختر مبلغًا أو أدخل المبلغ الذي تريده:",method:"اختر طريقة الدفع",usdt:"USDT",networks:"TRON · BNB Chain · TON",binance:"Binance Pay",binanceDesc:"الدفع باستخدام Binance ID، دون رسوم شبكة عند دعم ذلك.",visa:"VISA",visaDesc:"اشترِ USDT باستخدام بطاقتك البنكية وأضفه إلى رصيد متجرك.",summary:"ملخص العملية",currency:"العملة",credit:"الرصيد المضاف",submit:"🟢 متابعة الشحن",cancel:"إلغاء",notice:"طرق الدفع معروضة للاختيار فقط؛ لا يتم إضافة الرصيد إلا بعد تأكيد الدفع من الدعم."};
+ const T=en?{title:"Top up store balance",intro:"Add funds to your UNITED 444 store balance.",before:"Before you top up",fee:"Withdrawals have a 6% fee.",network:"Withdrawals are paid in USDT via BEP20.",refund:"Top-ups are non-refundable.",amount:"Enter amount",choose:"Choose an amount or enter your own:",method:"Choose payment method",usdt:"USDT",networks:"TRON · BNB Chain · TON",binance:"Binance Pay",binanceDesc:"Pay using your Binance ID.",visa:"VISA",visaDesc:"Buy USDT with your bank card.",summary:"Order summary",currency:"Currency",credit:"Balance to be credited",submit:"Continue top up",cancel:"Cancel",notice:"Payment is added only after support confirms it."}:ru?{title:"Пополнить баланс магазина",intro:"Добавьте средства на баланс UNITED 444.",before:"Перед пополнением",fee:"Комиссия за вывод — 6%.",network:"Вывод в USDT через BEP20.",refund:"Пополнения не возвращаются.",amount:"Сумма пополнения",choose:"Выберите сумму или введите свою:",method:"Способ оплаты",usdt:"USDT",networks:"TRON · BNB Chain · TON",binance:"Binance Pay",binanceDesc:"Оплата через Binance ID.",visa:"VISA",visaDesc:"Покупка USDT банковской картой.",summary:"Итог операции",currency:"Валюта",credit:"Будет зачислено",submit:"Продолжить",cancel:"Отмена",notice:"Зачисление после подтверждения поддержки."}:{title:"💳 شحن رصيد المتجر",intro:"أضف الأموال إلى رصيدك في متجر UNITED 444 واستخدمها لشراء المنتجات والخدمات.",before:"⚠️ قبل الشحن",fee:"يمكنك طلب سحب رصيدك لاحقًا مقابل رسوم 6%.",network:"يتم السحب بعملة USDT عبر شبكة BEP20.",refund:"عمليات الشحن غير قابلة للاسترداد.",amount:"💰 أدخل مبلغ الشحن",choose:"اختر مبلغًا أو أدخل المبلغ الذي تريده:",method:"اختر طريقة الدفع",usdt:"USDT",networks:"TRON · BNB Chain · TON",binance:"Binance Pay",binanceDesc:"الدفع باستخدام Binance ID.",visa:"VISA",visaDesc:"اشترِ USDT باستخدام بطاقتك البنكية.",summary:"ملخص العملية",currency:"العملة",credit:"الرصيد المضاف",submit:"🟢 متابعة الشحن",cancel:"إلغاء",notice:"لا تتم إضافة الرصيد إلا بعد تأكيد الدفع من الدعم."};
+ modal("شحن الرصيد",
+ '<div class="topup-intro">'+T.intro+'</div>'+
+ '<div class="topup-rate"><span>1 USDT = 1 USD</span><span>✓</span></div>'+
+ '<div class="topup-warning"><b>'+T.before+'</b><br>'+T.fee+'<br>'+T.network+'<br>'+T.refund+'</div>'+
+ '<div class="topup-label">'+T.amount+'</div>'+
+ '<div class="topup-input-wrap"><span>$</span><input id="topupAmount" type="number" inputmode="decimal" min="1" max="100000" step="0.01" value="100"></div>'+
+ '<div class="topup-intro">'+T.choose+'</div>'+
+ '<div class="topup-presets">'+[5,10,25,50,100].map(n=>'<button type="button" class="topup-preset '+(n===100?'active':'')+'" data-amount="'+n+'">$'+n+'</button>').join('')+'</div>'+
+ '<div class="topup-label">'+T.method+'</div>'+
+ '<div class="topup-methods">'+
+ '<button type="button" class="topup-method active" data-method="USDT"><span class="method-icon">₮</span><span class="method-copy"><b>'+T.usdt+'</b><small>'+T.networks+'</small></span><span class="method-check">✓</span></button>'+
+ '<button type="button" class="topup-method" data-method="Binance Pay"><span class="method-icon">🟡</span><span class="method-copy"><b>'+T.binance+'</b><small>'+T.binanceDesc+'</small></span><span class="method-check"></span></button>'+
+ '<button type="button" class="topup-method" data-method="VISA"><span class="method-icon">💳</span><span class="method-copy"><b>'+T.visa+'</b><small>'+T.visaDesc+'</small></span><span class="method-check"></span></button></div>'+
+ '<div class="topup-label">'+T.summary+'</div><div class="topup-summary">'+
+ '<div class="sumrow"><span>$</span><strong id="topupSum">$100</strong></div>'+
+ '<div class="sumrow"><span>'+T.currency+'</span><strong id="topupCurrency">USDT</strong></div>'+
+ '<div class="sumrow"><span>'+T.credit+'</span><strong id="topupCredit">100 USDT</strong></div></div>'+
+ '<button type="button" class="topup-submit" id="topupContinue">'+T.submit+' — $100</button>'+
+ '<button type="button" class="topup-cancel" id="topupCancel">'+T.cancel+'</button>'+
+ '<p class="topup-intro">'+T.notice+'</p>');
  $("modalbg").classList.add("topup-open");
- modal("شحن الرصيد",'<div class="topup-intro">'+T.intro+'</div><div class="topup-rate"><span>'+T.rate+'</span><span>✓</span></div><div class="topup-warning"><b>'+T.before+'</b><br>'+T.fee+'<br>'+T.network+'<br>'+T.refund+'</div><div class="topup-label">'+T.amount+'</div><div class="topup-input-wrap"><span>$</span><input id="topupAmount" type="number" inputmode="decimal" min="1" max="100000" step="0.01" value="100" placeholder="'+T.amountHint+'"></div><div class="topup-intro">'+T.choose+'</div><div class="topup-presets">'+[5,10,25,50,100].map(n=>'<button class="topup-preset '+(n===100?'active':'')+'" data-amount="'+n+'">$("withdraw").onclick=()=>modal("السحب",'<p>تقديم طلب السحب يتم عبر الدعم. رسوم السحب الحالية 6%.</p>');
+ let amount=100,method="USDT";
+ const fmt=n=>Number(n).toFixed(2).replace(/\.00$/,"");
+ const update=()=>{
+  amount=Math.max(0,Number($("topupAmount").value)||0);
+  $("topupSum").textContent="$"+fmt(amount);
+  $("topupCurrency").textContent=method;
+  $("topupCredit").textContent=fmt(amount)+" USDT";
+  $("topupContinue").textContent=T.submit+" — $"+fmt(amount);
+  $("mbody").querySelectorAll("[data-amount]").forEach(b=>b.classList.toggle("active",Number(b.dataset.amount)===amount));
+ };
+ $("topupAmount").oninput=update;
+ $("mbody").querySelectorAll("[data-amount]").forEach(b=>b.onclick=()=>{$("topupAmount").value=b.dataset.amount;update();playTap()});
+ $("mbody").querySelectorAll("[data-method]").forEach(b=>b.onclick=()=>{
+  method=b.dataset.method;
+  $("mbody").querySelectorAll("[data-method]").forEach(x=>{x.classList.toggle("active",x===b);x.querySelector(".method-check").textContent=x===b?"✓":""});
+  update();playTap();
+ });
+ $("topupContinue").onclick=()=>toast(T.notice);
+ $("topupCancel").onclick=closeModal;
+ update();
+};
+$("topup").onclick=openTopup;
+$("storeTopup").onclick=openTopup;
+$("withdraw").onclick=()=>modal("السحب",'<p>تقديم طلب السحب يتم عبر الدعم. رسوم السحب الحالية 6%.</p>');
 load();
 </script></body></html>+n+'</button>').join('')+'</div><div class="topup-label">'+T.method+'</div><div class="topup-methods"><button class="topup-method active" data-method="USDT"><span class="method-icon">₮</span><span class="method-copy"><b>'+T.usdt+'</b><small>'+T.networks+'</small></span><span class="method-check">✓</span></button><button class="topup-method" data-method="Binance Pay"><span class="method-icon">🟡</span><span class="method-copy"><b>'+T.binance+'</b><small>'+T.binanceDesc+'</small></span><span class="method-check"></span></button><button class="topup-method" data-method="VISA"><span class="method-icon">💳</span><span class="method-copy"><b>'+T.visa+'</b><small>'+T.visaDesc+'</small></span><span class="method-check"></span></button></div><div class="topup-label">'+T.summary+'</div><div class="topup-summary"><div class="sumrow"><span>'+T.amountHint+'</span><strong id="topupSum">$100</strong></div><div class="sumrow"><span>'+T.currency+'</span><strong id="topupCurrency">USDT</strong></div><div class="sumrow"><span>'+T.credit+'</span><strong id="topupCredit">100 USDT</strong></div></div><button class="topup-submit" id="topupContinue">'+T.submit+' — $100</button><button class="topup-cancel" id="topupCancel">'+T.cancel+'</button><p class="topup-intro">'+T.notice+'</p>');
  let amount=100,method="USDT";
