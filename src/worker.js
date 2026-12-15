@@ -115,7 +115,8 @@ async function update(u,env,db,origin) {
  let user=await first(db,"SELECT language,balance FROM users WHERE id=?",from.id), L=user?.language||"ar", t=T[L]||T.ar;
  const admin=await isAdmin(env,from.id);
 
-  if(admin && command==="/admin") {
+  if(command==="/admin") {
+   if(!admin) return send(env,chat,"⛔ ليس لديك صلاحية دخول لوحة الإدارة.\n\nتحقق من أن متغير ADMIN_ID في Cloudflare يحتوي على رقم حساب Telegram الخاص بالمسؤول، ثم أعد المحاولة.");
    await run(db,"DELETE FROM admin_product_drafts WHERE admin_id=?",from.id);
    return send(env,chat,"🛠️ لوحة إدارة المنتجات\nاختر اللعبة التي تريد إضافة منتج إليها:",{inline_keyboard:[
     [{text:"PUBG ببجي",callback_data:"adm_game_pubg"}],
