@@ -147,7 +147,7 @@ async function update(u,env,db,origin) {
    if(data==="adm_title_vip") {
     const d=await first(db,"SELECT * FROM admin_product_drafts WHERE admin_id=?",from.id);
     if(!d||d.step!=="title") return send(env,chat,"انتهت هذه الخطوة. ابدأ من /admin.");
-    await run(db,"UPDATE admin_product_drafts SET name=?,step='duration' WHERE admin_id=?","مفتاح VIP",from.id);
+    await run(db,"UPDATE admin_product_drafts SET name=?,step='duration' WHERE admin_id=?","VIP Starter",from.id);
     return send(env,chat,"اختر مدة المنتج:",{inline_keyboard:[
      [{text:"يوم",callback_data:"adm_duration_day"}],
      [{text:"أسبوع",callback_data:"adm_duration_week"}],
@@ -183,7 +183,7 @@ async function update(u,env,db,origin) {
    if(d?.step==="photo") {
     const photo=m.photo[m.photo.length-1];
     await run(db,"UPDATE admin_product_drafts SET image_file_id=?,step='title' WHERE admin_id=?",photo.file_id,from.id);
-    return send(env,chat,"تم استلام الصورة. اختر عنوان المنتج:",{inline_keyboard:[[{text:"مفتاح VIP",callback_data:"adm_title_vip"}]]});
+    return send(env,chat,"تم استلام الصورة. اختر عنوان المنتج:",{inline_keyboard:[[{text:"VIP Starter",callback_data:"adm_title_vip"}]]});
    }
   }
   if(admin && text && !text.startsWith("/")) {
