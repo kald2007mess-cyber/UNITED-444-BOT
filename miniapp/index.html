@@ -468,6 +468,7 @@ document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>tab(b.dataset.
 
 $("storeBalanceButton").onclick=()=>tab("balance");
 function initStoreAds(){const host=$("storeAd"),track=$("adTrack"),dots=$("adDots");if(!host||!track||!dots)return;const games=[{key:"pubg",title:"PUBG MOBILE",sub:"عروض ومنتجات ببجي",mark:"🎯",kicker:"UNITED 444 · GAME STORE"},{key:"freefire",title:"FREE FIRE",sub:"اكتشف منتجات فري فاير",mark:"🔥",kicker:"UNITED 444 · GAME STORE"},{key:"bloodstrike",title:"BLOOD STRIKE",sub:"عروض بلود سترايك",mark:"⚡",kicker:"UNITED 444 · GAME STORE"},{key:"8ball",title:"8 BALL",sub:"منتجات 8 Ball",mark:"🎱",kicker:"UNITED 444 · GAME STORE"},{key:"oxide",title:"OXIDE",sub:"عالم أوكسيد",mark:"☢️",kicker:"UNITED 444 · GAME STORE"}];let index=0,timer=0,startX=0;track.innerHTML=games.map((g,i)=>'<article class="ad-card '+(i===0?"active":"")+'" data-index="'+i+'"><div class="ad-copy"><div class="ad-kicker">'+g.kicker+'</div><div class="ad-title">'+g.title+'</div><div class="ad-sub">'+g.sub+'</div></div><div class="ad-mark">'+g.mark+'</div></article>').join("");dots.innerHTML=games.map((g,i)=>'<span class="ad-dot '+(i===0?"active":"")+'" data-index="'+i+'"></span>').join("");const show=n=>{index=(n+games.length)%games.length;track.querySelectorAll(".ad-card").forEach((el,i)=>{el.classList.toggle("active",i===index);el.style.transform=i===index?"translateX(0) scale(1)":i<index?"translateX(-24px) scale(.985)":"translateX(24px) scale(.985)"});dots.querySelectorAll(".ad-dot").forEach((el,i)=>el.classList.toggle("active",i===index));host.dataset.game=games[index].key};const restart=()=>{clearInterval(timer);timer=setInterval(()=>show(index+1),10000)};host.addEventListener("pointerdown",e=>{startX=e.clientX;host.setPointerCapture?.(e.pointerId)});host.addEventListener("pointerup",e=>{const dx=e.clientX-startX;if(Math.abs(dx)>35){show(index+(dx<0?1:-1));restart()}});host.addEventListener("pointercancel",()=>{startX=0});dots.querySelectorAll(".ad-dot").forEach((el)=>el.addEventListener("click",()=>{show(Number(el.dataset.index));restart()}));host.addEventListener("mouseenter",()=>clearInterval(timer));host.addEventListener("mouseleave",restart);show(0);restart()}
+function localizedProductName(p){if(!/VIP Starter/i.test(String(p?.name||"")))return String(p?.name||"");return selectedLanguage==="English 🇬🇧"?"VIP Key":selectedLanguage==="Русский 🇷🇺"?"VIP-ключ":"مفتاح VIP"}
 function render(){const categories=[["oxide","أوكسيد"],["pubg","ببجي"],["freefire","فري فاير"],["bloodstrike","بلود سترايك"],["8ball","8 Ball"],["all","الكل"]];$("cats").innerHTML=categories.map(([key,label])=>'<button class="chip '+(category===key?"active":"")+'" data-cat="'+key+'">'+label+'</button>').join("");$("cats").querySelectorAll("button").forEach(b=>b.onclick=()=>{category=b.dataset.cat;render()});const matches=(p,key)=>{if(key==="all")return true;const c=String(p.category||"").toLowerCase().normalize("NFKC").replace(/[\s_-]/g,"");const aliases={oxide:["oxide","اكسيد","أوكسيد"],pubg:["pubg","ببجي"],freefire:["freefire","فريفاير"],bloodstrike:["bloodstrike","بلودسترايك"],"8ball":["8ball","8bell","8b","ثمانيةبول","8بل","8بيل"]};return(aliases[key]||[]).some(a=>c.includes(a))};let ps=state.products.filter(p=>matches(p,category));if(category==="all"){const seen=new Set();ps=ps.filter(p=>{const id=String(p.id??"");if(seen.has(id))return false;seen.add(id);return true});for(let i=ps.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ps[i],ps[j]]=[ps[j],ps[i]]}}$("products").innerHTML=ps.length?ps.map(p=>'<article class="product"><div class="pimg">'+(p.image_url?'<img src="'+safe(p.image_url)+'">':'✦')+'</div><div class="pinfo"><div class="pname">'+safe(p.name)+'</div><div class="pdesc">'+safe(p.duration||p.description||"")+'</div><button class="buy price-buy" onclick="product('+Number(p.id)+')">'+Number(p.price).toFixed(2)+' $</button></div></article>').join(""):'<div class="panel empty" style="grid-column:1/-1">لا توجد منتجات متاحة حالياً.</div>';$("storeBalance").textContent="$"+Number(state.balance||0).toFixed(2)}
 function product(id){
  let p=state.products.find(x=>Number(x.id)===id);if(!p)return;
@@ -475,8 +476,7 @@ function product(id){
  const desc=String(p.description||"").trim(),delivery=String(p.delivery_text||"").trim();
  const durationMatch=desc.match(/(?:المدة|مدة|duration)\s*[:：-]?\s*([^\n]+)/i)||desc.match(/(\d+\s*(?:أيام?|يوم|أسابيع?|أسبوع|أشهر?|شهر|days?|weeks?|months?))/i);
  let duration=String(p.duration||(durationMatch?durationMatch[1].trim():(/VIP Starter/i.test(p.name)?"7 أيام":"حسب وصف المنتج")));
- if(/^(?:أسبوع|اسبوع)$/i.test(duration))duration="7 أيام";
- else if(/^week$/i.test(duration))duration="7 days";
+ 
  const details=desc.replace(/(?:المدة|مدة|duration)\s*[:：-]?\s*[^\n]+/i,"").trim();
  const image=p.image_url?'<img class="detail-image" src="'+safe(p.image_url)+'" alt="'+safe(p.category||"")+'">':'<div class="detail-image detail-image-empty">✦</div>';
  const rawCategory=String(p.category||"");
@@ -491,9 +491,9 @@ function product(id){
  modal("تفاصيل المنتج",
   '<div class="product-details">'+
    '<div class="detail-hero">'+image+'<div class="detail-game">'+safe(categoryName)+'</div></div>'+
-   '<div class="detail-title">'+safe(p.name)+'</div>'+
+   '<div class="detail-title">'+safe(localizedProductName(p))+'</div>'+
    '<div class="detail-summary">'+
-    '<div><span>العنوان</span><b>'+safe(p.name)+'</b></div>'+
+    '<div><span>العنوان</span><b>'+safe(localizedProductName(p))+'</b></div>'+
     '<div><span>المدة</span><b>'+safe(duration)+'</b></div>'+
     '<div><span>السعر</span><b>$'+unitPrice.toFixed(2)+'</b></div>'+
    '</div>'+
@@ -503,7 +503,7 @@ function product(id){
     '<p>'+safe(delivery||"تسليم المنتج بعد تأكيد الطلب.")+'</p>'+
     '<p>تفاصيل واضحة عن صلاحية المنتج.</p></div>'+
    '<div class="detail-section"><h4>معلومات المنتج</h4>'+
-    '<div class="detail-row"><span>اسم المنتج</span><b>'+safe(p.name)+'</b></div>'+
+    '<div class="detail-row"><span>اسم المنتج</span><b>'+safe(localizedProductName(p))+'</b></div>'+
     '<div class="detail-row"><span>المدة</span><b>'+safe(duration)+'</b></div>'+
     '<div class="detail-row"><span>الحالة</span><b class="available-label">متوفر</b></div>'+
     '<div class="detail-row"><span>طريقة التسليم</span><b>عبر الطلب</b></div></div>'+
