@@ -295,16 +295,4 @@ $("topup").onclick=openTopup;
 $("storeTopup").onclick=openTopup;
 $("withdraw").onclick=()=>modal("السحب",'<p>تقديم طلب السحب يتم عبر الدعم. رسوم السحب الحالية 6%.</p>');
 load();
-</script></body></html>+n+'</button>').join('')+'</div><div class="topup-label">'+T.method+'</div><div class="topup-methods"><button class="topup-method active" data-method="USDT"><span class="method-icon">₮</span><span class="method-copy"><b>'+T.usdt+'</b><small>'+T.networks+'</small></span><span class="method-check">✓</span></button><button class="topup-method" data-method="Binance Pay"><span class="method-icon">🟡</span><span class="method-copy"><b>'+T.binance+'</b><small>'+T.binanceDesc+'</small></span><span class="method-check"></span></button><button class="topup-method" data-method="VISA"><span class="method-icon">💳</span><span class="method-copy"><b>'+T.visa+'</b><small>'+T.visaDesc+'</small></span><span class="method-check"></span></button></div><div class="topup-label">'+T.summary+'</div><div class="topup-summary"><div class="sumrow"><span>'+T.amountHint+'</span><strong id="topupSum">$100</strong></div><div class="sumrow"><span>'+T.currency+'</span><strong id="topupCurrency">USDT</strong></div><div class="sumrow"><span>'+T.credit+'</span><strong id="topupCredit">100 USDT</strong></div></div><button class="topup-submit" id="topupContinue">'+T.submit+' — $100</button><button class="topup-cancel" id="topupCancel">'+T.cancel+'</button><p class="topup-intro">'+T.notice+'</p>');
- let amount=100,method="USDT";
- const update=()=>{amount=Math.max(0,Number($("topupAmount").value)||0);$("topupSum").textContent="$"+amount.toFixed(2).replace(/\.00$/,"");$("topupCurrency").textContent=method==="USDT"?"USDT":method;$("topupCredit").textContent=amount.toFixed(2).replace(/\.00$/,"")+" USDT";$("topupContinue").textContent=T.submit+" — $"+amount.toFixed(2).replace(/\.00$/,"");$("mbody").querySelectorAll("[data-amount]").forEach(b=>b.classList.toggle("active",Number(b.dataset.amount)===amount))};
- $("topupAmount").oninput=update;
- $("mbody").querySelectorAll("[data-amount]").forEach(b=>b.onclick=()=>{$("topupAmount").value=b.dataset.amount;update();playTap()});
- $("mbody").querySelectorAll("[data-method]").forEach(b=>b.onclick=()=>{method=b.dataset.method;$("mbody").querySelectorAll("[data-method]").forEach(x=>{x.classList.toggle("active",x===b);x.querySelector(".method-check").textContent=x===b?"✓":""});update();playTap()});
- $("topupContinue").onclick=()=>toast(T.notice);
- $("topupCancel").onclick=closeModal;
- update();
-};
-$("topup").onclick=openTopup;$("storeTopup").onclick=openTopup;$("withdraw").onclick=()=>modal("السحب",'<p>تقديم طلب السحب يتم عبر الدعم. رسوم السحب الحالية 6%.</p>');
-load();
 </script></body></html>
