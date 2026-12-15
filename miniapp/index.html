@@ -405,6 +405,12 @@ body{padding-bottom:92px}
 .detail-order{margin:0;padding:15px;font-size:15px;border-radius:15px}
 .detail-footnote{text-align:center!important;font-size:10px!important;color:#858b9d!important;margin:0!important}
 @media(min-width:600px){.modal{max-width:520px;margin:4vh auto;border-radius:25px;max-height:92dvh}.modalbg.show{align-items:center;justify-content:center}}
+/* Copyable, detailed error messages */
+.problem-box{border:1.5px solid #ff4d5e;background:linear-gradient(145deg,#3a151d,#21151c);border-radius:15px;padding:13px 14px;color:#ffe8eb;text-align:right;direction:rtl;box-shadow:0 0 0 1px #ff4d5e18,inset 0 0 18px #ff334410}
+.problem-box strong{display:block;color:#ff7c89;font-size:14px;margin-bottom:7px}
+.problem-box p{margin:0 0 11px;color:#ffe0e4;font-size:12px;line-height:1.7;overflow-wrap:anywhere;white-space:pre-wrap}
+.copy-problem{border:1px solid #ff7581;background:#ff4d5e1c;color:#fff;border-radius:10px;padding:9px 13px;font:inherit;font-size:12px;font-weight:800}
+.problem-box.compact{margin:10px 0}
 </style></head><body><div id="app" data-tab="store">
 <section id="store" class="page active"><div class="store-walletbar"><button type="button" id="storeBalanceButton" class="store-balance" aria-label="Open balance"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="5.5" width="18.4" height="14.2" rx="3"/><path d="M3.5 9.5h17M16 14.4h.01"/></svg><span id="storeBalance">$0.00</span></button><button id="storeTopup" class="store-topup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13.2 2.8-8 10.1h6l-.5 8.3 8.1-11h-6.1z"/></svg><span>Top up</span></button></div><div class="store-brand"><img class="store-logo" src="https://raw.githubusercontent.com/kald2007mess-cyber/UNITED-444-BOT/main/miniapp/logo.png/file_000000004fcc82439bf8de433633653e.png" alt="UNITED 444 logo"><div class="store-brandname" id="storeGreeting">HI</div></div><div class="store-ad" id="storeAd" aria-label="إعلانات الألعاب"><div class="ad-track" id="adTrack"></div><div class="ad-dots" id="adDots"></div></div><div id="cats" class="chips store-cats"><button class="chip active" data-cat="all">ببجي</button><button class="chip" data-cat="freefire">فري فاير</button><button class="chip" data-cat="bloodstrike">بلود سترايك</button><button class="chip" data-cat="8bell">8Bell</button></div><div id="products" class="products"><div class="panel empty">جارٍ تحميل المنتجات…</div></div></section>
 <section id="orders" class="page"><div class="orders-head"><h1>الطلبات</h1><div class="sub">كل ما اشتريته وكيفية استخدامه</div></div><div id="orderList" class="panel"><div class="orderempty">جارٍ تحميل الطلبات…</div></div></section>
@@ -421,10 +427,31 @@ body{padding-bottom:92px}
 const tg=window.Telegram?.WebApp;tg?.ready();tg?.expand();tg?.setHeaderColor?.("#0d0c11");tg?.setBackgroundColor?.("#0d0c11");
 let state={products:[],orders:[],user:{},balance:0,transactions:[]},category="all";const $=id=>document.getElementById(id);
 function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function problemBox(error,context="تعذر إكمال العملية"){
+ const reason=String(error?.message||error||"لم يرد الخادم بتفاصيل إضافية");
+ return '<div class="problem-box compact" role="alert"><strong>تفاصيل المشكلة</strong><p>'+safe(context)+': '+safe(reason)+'</p><button type="button" class="copy-problem" data-problem="'+safe(context+": "+reason)+'">نسخ سبب المشكلة</button></div>';
+}
+document.addEventListener("click",async e=>{
+ const button=e.target.closest(".copy-problem");if(!button)return;
+ const value=button.getAttribute("data-problem")||"";
+ try{await navigator.clipboard.writeText(value);toast("تم نسخ سبب المشكلة")}
+ catch(_){
+  const area=document.createElement("textarea");area.value=value;area.style.position="fixed";area.style.opacity="0";document.body.appendChild(area);area.select();
+  try{document.execCommand("copy");toast("تم نسخ سبب المشكلة")}catch(__){toast("تعذر النسخ على هذا الجهاز")}
+  area.remove();
+ }
+});
 function toast(s){$("toast").textContent=translateText(s);$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2300)}
 function modal(t,h){$("mtitle").textContent=translateText(t);$("mbody").innerHTML=h;$("modalbg").classList.add("show")}
 function closeModal(){$("modalbg").classList.remove("show","topup-open")}$("mclose").onclick=closeModal;$("modalbg").onclick=e=>{if(e.target===$("modalbg"))closeModal()};
-async function api(path,opt={}){let r=await fetch(path,{...opt,headers:{"content-type":"application/json","X-Telegram-Init-Data":tg?.initData||"",...(opt.headers||{})}}),j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||"تعذر الاتصال");return j}
+async function api(path,opt={}){
+ let r;
+ try{r=await fetch(path,{...opt,headers:{"content-type":"application/json","X-Telegram-Init-Data":tg?.initData||"",...(opt.headers||{})}})}
+ catch(e){throw Error("فشل الاتصال بالخادم: "+(e?.message||"لم يتمكن المتصفح من إكمال الاتصال"))}
+ let j=await r.json().catch(()=>({}));
+ if(!r.ok)throw Error((j.error||"رفض الخادم الطلب دون رسالة توضيحية")+" (HTTP "+r.status+")");
+ return j;
+}
 let currentTab="store";
 function tab(t,fromSwipe=false){const target=document.getElementById(t);if(!target||!target.classList.contains("page")||t===currentTab)return;const order=["profile","balance","orders","store"],direction=order.indexOf(t)>order.indexOf(currentTab)?"left":"right";document.querySelectorAll(".page").forEach(x=>{const active=x.id===t;x.classList.toggle("active",active);x.style.display=active?"block":"none";x.classList.remove("page-enter-left","page-enter-right")});if(fromSwipe)target.classList.add(direction==="left"?"page-enter-left":"page-enter-right");document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x.dataset.tab===t));const app=$("app");if(app)app.dataset.tab=t;currentTab=t;try{playTap()}catch(e){}if(t==="orders")loadOrders();if(t==="balance")loadBalance();try{tg?.HapticFeedback?.selectionChanged?.()}catch(e){}}
 document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>tab(b.dataset.tab));
@@ -464,7 +491,7 @@ function product(id){
    '</div>'+
    '<div class="detail-section"><h4>الكمية</h4><div class="quantity-control"><button type="button" id="decreaseQty" aria-label="تقليل الكمية">−</button><strong id="quantityValue">1</strong><button type="button" id="increaseQty" aria-label="زيادة الكمية">+</button></div><small>يمكنك اختيار كمية من 1 إلى 99</small></div>'+
    '<div class="detail-section"><h4>ماذا ستحصل عليه؟</h4>'+
-    '<p>'+safe(details||("منتج "+p.name+" لمدة "+duration+"."))+'</p>'+
+    '<p>'+safe(/VIP Starter/i.test(p.name)?"مفتاح VIP لمدة "+duration+".":(details||("منتج "+p.name+" لمدة "+duration+".")))+'</p>'+
     '<p>'+safe(delivery||"تسليم المنتج بعد تأكيد الطلب.")+'</p>'+
     '<p>تفاصيل واضحة عن صلاحية المنتج.</p></div>'+
    '<div class="detail-section"><h4>معلومات المنتج</h4>'+
@@ -476,6 +503,7 @@ function product(id){
     '<ol><li>اضغط إنشاء الطلب.</li><li>راجع تفاصيل طلبك.</li><li>انتظر تأكيد الإدارة والتسليم.</li></ol></div>'+
    '<div class="detail-total"><span>السعر النهائي</span><strong id="finalPrice">$'+unitPrice.toFixed(2)+'</strong></div>'+
    '<div class="detail-balance">رصيدك الحالي: $'+Number(state.balance||0).toFixed(2)+'</div>'+
+   '<div id="orderError"></div>'+
    '<button class="buy detail-order" id="makeOrder">إنشاء الطلب</button>'+
    '<p class="detail-footnote">تُعرض المعلومات الفعلية حسب المنتج الذي يضيفه المدير.</p>'+
   '</div>');
@@ -487,12 +515,12 @@ function product(id){
   try{
    let r=await api("/api/orders",{method:"POST",body:JSON.stringify({product_id:id,quantity})});
    closeModal();toast("تم إنشاء الطلب #"+r.order_id);tab("orders");
-  }catch(e){button.disabled=false;button.textContent="إنشاء الطلب";toast(e.message)}
+  }catch(e){button.disabled=false;button.textContent="إنشاء الطلب";$("orderError").innerHTML=problemBox(e,"تعذر إنشاء الطلب")}
  };
 }
-async function load(){profile();try{let d=await api("/api/bootstrap");state={...state,...d};render();profile();$("balanceValue").textContent="$"+Number(state.balance||0).toFixed(2)}catch(e){$("products").innerHTML='<div class="panel empty" style="grid-column:1/-1">تعذر تحميل المتجر: '+safe(e.message||"خطأ غير معروف")+'</div>'}}
-async function loadOrders(){try{let d=await api("/api/orders");state.orders=d.orders||[];$("orderList").innerHTML=state.orders.length?state.orders.map(o=>'<div class="row"><b>'+safe(o.name)+'</b><div class="muted">طلب #'+o.id+' · الكمية: '+Number(o.quantity||1)+' · '+Number(o.total).toFixed(2)+' USD · '+safe(o.created_at||"")+'</div><span class="status">'+({pending_payment:"بانتظار الدفع",paid:"تم تأكيد الدفع",delivered:"تم التسليم"}[o.status]||safe(o.status))+'</span></div>').join(""):'<div class="orderempty">لا توجد طلبات حتى الآن</div>'}catch(e){$("orderList").innerHTML='<div class="orderempty">تعذر تحميل الطلبات</div>'}}
-async function loadBalance(){try{let d=await api("/api/bootstrap");state.balance=d.balance||0;state.transactions=d.transactions||[];$("balanceValue").textContent="$"+Number(state.balance).toFixed(2);$("payments").innerHTML=state.transactions.length?state.transactions.map(x=>'<div class="row">'+Number(x.amount).toFixed(2)+' USDT<div class="muted">'+safe(x.note||x.kind)+' · '+safe(x.created_at||"")+'</div></div>').join(""):'لا توجد مدفوعات حتى الآن'}catch(e){$("payments").textContent="تعذر تحميل الرصيد"}}
+async function load(){profile();try{let d=await api("/api/bootstrap");state={...state,...d};render();profile();$("balanceValue").textContent="$"+Number(state.balance||0).toFixed(2)}catch(e){$("products").innerHTML=problemBox(e,"تعذر تحميل منتجات المتجر")}}
+async function loadOrders(){try{let d=await api("/api/orders");state.orders=d.orders||[];$("orderList").innerHTML=state.orders.length?state.orders.map(o=>'<div class="row"><b>'+safe(o.name)+'</b><div class="muted">طلب #'+o.id+' · الكمية: '+Number(o.quantity||1)+' · '+Number(o.total).toFixed(2)+' USD · '+safe(o.created_at||"")+'</div><span class="status">'+({pending_payment:"بانتظار الدفع",paid:"تم تأكيد الدفع",delivered:"تم التسليم"}[o.status]||safe(o.status))+'</span></div>').join(""):'<div class="orderempty">لا توجد طلبات حتى الآن</div>'}catch(e){$("orderList").innerHTML=problemBox(e,"تعذر تحميل الطلبات")}}
+async function loadBalance(){try{let d=await api("/api/bootstrap");state.balance=d.balance||0;state.transactions=d.transactions||[];$("balanceValue").textContent="$"+Number(state.balance).toFixed(2);$("payments").innerHTML=state.transactions.length?state.transactions.map(x=>'<div class="row">'+Number(x.amount).toFixed(2)+' USDT<div class="muted">'+safe(x.note||x.kind)+' · '+safe(x.created_at||"")+'</div></div>').join(""):'لا توجد مدفوعات حتى الآن'}catch(e){$("payments").innerHTML=problemBox(e,"تعذر تحميل الرصيد")}}
 function profile(){let u=state.user||{},tu=tg?.initDataUnsafe?.user||{},username=u.username||tu.username||u.first_name||tu.first_name||"UNITED 444";$("fullName").textContent=u.first_name||tu.first_name||"UNITED 444";$("username").textContent=username;$("storeGreeting").textContent="HI "+username;$("userId").textContent="ID "+(u.id||tu.id||"—");if(tu.photo_url){$("avatar").src=tu.photo_url;$("navAvatar").src=tu.photo_url}else if($("avatar").src){$("navAvatar").src=$("avatar").src}}
 $("copy").onclick=()=>{let id=String(state.user?.id||tg?.initDataUnsafe?.user?.id||"");if(id){navigator.clipboard?.writeText(id);toast("تم نسخ رقم الحساب")}};
 let sound=localStorage.getItem("u444_sounds")!=="false";function updateSoundToggle(){$("toggle").classList.toggle("off",!sound);$("toggle").setAttribute("aria-checked",String(sound));$("toggle").setAttribute("title",sound?"مفعّل":"غير مفعّل")}$("sounds").onclick=()=>{sound=!sound;localStorage.setItem("u444_sounds",String(sound));updateSoundToggle();if(sound)playTap()};updateSoundToggle();
