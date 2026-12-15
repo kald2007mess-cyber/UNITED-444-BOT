@@ -317,23 +317,25 @@ async function miniApi(request,env) {
   const user=await miniUser(request,env),uid=user.id;
   if(request.method==="GET"&&path==="/api/bootstrap") {
    const u=await first(env.DB,"SELECT id,username,first_name,language,balance FROM users WHERE id=?",uid);
-   const products=await all(env.DB,"SELECT p.id,p.name,p.description,p.price,p.image_url,c.name_ar AS category FROM products p LEFT JOIN categories c ON c.id=p.category_id WHERE p.active=1 ORDER BY p.id DESC");
+   const products=await all(env.DB,"SELECT p.id,p.name,p.description,p.delivery_text,p.price,p.image_url,c.name_ar AS category FROM products p LEFT JOIN categories c ON c.id=p.category_id WHERE p.active=1 ORDER BY p.id DESC");
    const transactions=await all(env.DB,"SELECT amount,kind,note,created_at FROM transactions WHERE user_id=? ORDER BY id DESC LIMIT 10",uid);
    return Response.json({user:u||{id:uid,username:user.username,first_name:user.first_name},balance:Number(u?.balance||0),products:products.results||[],transactions:transactions.results||[]});
   }
   if(request.method==="GET"&&path==="/api/orders") {
-   const orders=await all(env.DB,"SELECT o.id,o.total,o.status,o.created_at,p.name FROM orders o JOIN products p ON p.id=o.product_id WHERE o.user_id=? ORDER BY o.id DESC LIMIT 50",uid);
+   const orders=await all(env.DB,"SELECT o.id,o.total,o.quantity,o.status,o.created_at,p.name FROM orders o JOIN products p ON p.id=o.product_id WHERE o.user_id=? ORDER BY o.id DESC LIMIT 50",uid);
    return Response.json({orders:orders.results||[]});
   }
   if(request.method==="POST"&&path==="/api/orders") {
-   const body=await request.json(),productId=Number(body.product_id);
+   const body=await request.json(),productId=Number(body.product_id),quantity=Number(body.quantity??1);
    if(!Number.isSafeInteger(productId)||productId<1) return Response.json({error:"المنتج غير صالح."},{status:400});
+   if(!Number.isSafeInteger(quantity)||quantity<1||quantity>99) return Response.json({error:"الكمية يجب أن تكون بين 1 و99."},{status:400});
    const p=await first(env.DB,"SELECT id,name,price FROM products WHERE id=? AND active=1",productId);
    if(!p) return Response.json({error:"هذا المنتج غير متاح حالياً."},{status:404});
-   const result=await run(env.DB,"INSERT INTO orders(user_id,product_id,quantity,total) VALUES(?,?,1,?)",uid,p.id,p.price);
+   const total=Number((Number(p.price)*quantity).toFixed(2));
+   const result=await run(env.DB,"INSERT INTO orders(user_id,product_id,quantity,total) VALUES(?,?,?,?)",uid,p.id,quantity,total);
    const orderId=result.meta.last_row_id;
-   if(env.ADMIN_ID) await tg(env,"sendMessage",{chat_id:env.ADMIN_ID,text:"🆕 طلب جديد من Mini App #"+orderId+"\nالمستخدم: "+uid+"\nالمنتج: "+p.name+"\nالمبلغ: "+p.price+" USD\nبعد التحقق استخدم /confirm "+orderId}).catch(()=>{});
-   return Response.json({ok:true,order_id:orderId,status:"pending_payment"});
+   if(env.ADMIN_ID) await tg(env,"sendMessage",{chat_id:env.ADMIN_ID,text:"🆕 طلب جديد من Mini App #"+orderId+"\nالمستخدم: "+uid+"\nالمنتج: "+p.name+"\nالكمية: "+quantity+"\nالمبلغ الإجمالي: "+total+" USD\nبعد التحقق استخدم /confirm "+orderId}).catch(()=>{});
+   return Response.json({ok:true,order_id:orderId,status:"pending_payment",quantity,total});
   }
   return Response.json({error:"المسار غير موجود."},{status:404});
  } catch(e) {
