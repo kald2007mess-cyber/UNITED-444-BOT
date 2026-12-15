@@ -12,6 +12,7 @@ const schema = [
 "CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, product_id INTEGER NOT NULL, quantity INTEGER NOT NULL DEFAULT 1, total REAL NOT NULL, status TEXT NOT NULL DEFAULT 'pending_payment', created_at TEXT DEFAULT CURRENT_TIMESTAMP, paid_at TEXT, delivered_at TEXT)",
 "CREATE TABLE IF NOT EXISTS transactions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, amount REAL NOT NULL, kind TEXT NOT NULL, note TEXT DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
 "CREATE TABLE IF NOT EXISTS chat_messages (chat_id INTEGER PRIMARY KEY, message_id INTEGER NOT NULL)",
+"CREATE TABLE IF NOT EXISTS start_messages (chat_id INTEGER PRIMARY KEY, message_id INTEGER NOT NULL)",
 "CREATE TABLE IF NOT EXISTS admin_product_drafts (admin_id INTEGER PRIMARY KEY, category TEXT NOT NULL, image_file_id TEXT, name TEXT, duration TEXT, price REAL, step TEXT NOT NULL, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
 ];
 async function init(db) {
@@ -33,6 +34,13 @@ async function send(env, chat, text, markup) {
  if(previous?.message_id) await tg(env,"deleteMessage",{chat_id:chat,message_id:previous.message_id}).catch(()=>{});
  const sent = await tg(env,"sendMessage",{chat_id:chat,text:text,reply_markup:markup});
  await run(env.DB,"INSERT INTO chat_messages(chat_id,message_id) VALUES(?,?) ON CONFLICT(chat_id) DO UPDATE SET message_id=excluded.message_id",chat,sent.message_id);
+ return sent;
+}
+async function sendStart(env,chat,text,markup) {
+ const previous=await first(env.DB,"SELECT message_id FROM start_messages WHERE chat_id=?",chat).catch(()=>null);
+ if(previous?.message_id) await tg(env,"deleteMessage",{chat_id:chat,message_id:previous.message_id}).catch(()=>{});
+ const sent=await send(env,chat,text,markup);
+ await run(env.DB,"INSERT INTO start_messages(chat_id,message_id) VALUES(?,?) ON CONFLICT(chat_id) DO UPDATE SET message_id=excluded.message_id",chat,sent.message_id);
  return sent;
 }
 async function sendPhotoMessage(env,chat,photo,caption,markup) {
@@ -205,7 +213,7 @@ async function update(u,env,db,origin) {
    if(keys[key]) text=t[keys[key]];
   }
  if(start) {
-  await send(env,chat,T.ar.welcome,{inline_keyboard:[[{text:"العربية 🇩🇿",callback_data:"lang_ar",style:"primary"}],[{text:"English 🇬🇧",callback_data:"lang_en",style:"primary"}],[{text:"Русский 🇷🇺",callback_data:"lang_ru",style:"primary"}]]}); return;
+  await sendStart(env,chat,T.ar.welcome,{inline_keyboard:[[{text:"العربية 🇩🇿",callback_data:"lang_ar",style:"primary"}],[{text:"English 🇬🇧",callback_data:"lang_en",style:"primary"}],[{text:"Русский 🇷🇺",callback_data:"lang_ru",style:"primary"}]]}); return;
  }
  if(/^lang_(ar|en|ru)$/.test(data)) {
   L=data.slice(5); await run(db,"UPDATE users SET language=? WHERE id=?",L,from.id); t=T[L];
