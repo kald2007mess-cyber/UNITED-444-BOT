@@ -195,6 +195,38 @@ body{padding-bottom:92px}
 .topup-submit{width:100%;border:0;border-radius:15px;padding:15px;color:#fff;font-size:15px;font-weight:900;background:linear-gradient(100deg,#7435dc,#bd38e8);box-shadow:0 6px 20px #9c36dd44}
 .topup-cancel{width:100%;border:1px solid #ffffff20;border-radius:14px;background:#ffffff08;color:#bbb;padding:12px;margin-top:8px}
 @media(max-width:380px){.topup-presets{gap:5px}.topup-preset{font-size:12px;padding:10px 1px}}
+
+/* Refined top-up: compact logos, clear fee notes, clean amount selection */
+#modalbg.topup-open .modal{padding:20px 18px calc(20px + env(safe-area-inset-bottom));}
+#modalbg.topup-open #mtitle{font-size:22px;letter-spacing:-.3px;margin-bottom:5px}
+.topup-intro{font-size:12px;line-height:1.5;margin:4px 0 11px;color:#aaa8b5}
+.topup-warning{padding:11px 13px;margin:10px 0 13px;border-radius:14px;background:linear-gradient(135deg,#d99a2517,#d94a2510);border-color:#d7a44b55;color:#e9d2a6}
+.topup-warning b{display:block;font-size:13px;color:#f1d28d;margin-bottom:4px}
+.topup-rule{font-size:11px;line-height:1.55;color:#d4c7ae}
+.topup-label{font-size:12px;margin:13px 2px 7px}
+.topup-input-wrap{border-radius:14px;padding:1px 13px;border-color:#a34de977;background:#ffffff0a}
+#topupAmount{font-size:25px;padding:9px 0}
+.topup-hint{margin:7px 1px 0}
+.topup-presets{gap:6px;margin-top:8px}
+.topup-preset{padding:9px 2px;border-radius:10px;font-size:12px}
+.topup-methods{gap:7px}
+.topup-method{padding:9px 10px;gap:10px;border-radius:13px;min-height:59px}
+.topup-method .method-icon{width:34px;height:34px;flex:0 0 34px;border-radius:10px}
+.topup-method .method-logos{background:#fff;overflow:hidden;padding:5px}
+.topup-method .method-logos img{width:100%;height:100%;object-fit:contain;display:block}
+.topup-method .method-copy b{font-size:13px}
+.topup-method .method-copy small{font-size:10px;line-height:1.35;margin-top:2px}
+.topup-method .network-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.topup-method .network-logos{display:inline-flex;align-items:center;gap:3px}
+.topup-method .network-logos img{width:13px;height:13px;object-fit:contain;border-radius:50%;background:#fff;padding:1px}
+.topup-method .visa-icon{font-size:12px;font-style:italic;font-weight:950;color:#fff;background:linear-gradient(135deg,#183c85,#2475cf);letter-spacing:-.5px}
+.topup-summary{margin:11px 0;padding:10px 12px;border-radius:13px}
+.topup-summary-title{font-size:12px;font-weight:850;color:#d8c3f5;margin-bottom:4px}
+.topup-summary .sumrow{font-size:11px;padding:3px 0}
+.topup-submit{padding:13px;border-radius:13px;font-size:14px;transition:transform .18s cubic-bezier(.2,.9,.3,1.4),box-shadow .18s}
+.topup-submit:active{transform:scale(1.035);box-shadow:0 0 0 6px #b34cff22}
+.topup-cancel{width:100%;border:1px solid #ffffff1c;border-radius:13px;background:#ffffff08;color:#ddd;padding:11px;margin-top:7px;font-size:13px}
+.topup-footnote{font-size:10px!important;text-align:center;margin:8px 0 0;color:#85818e!important}
 </style></head><body><div id="app" data-tab="store">
 <section id="store" class="page active"><div class="store-walletbar"><div class="store-balance"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="5.5" width="18.4" height="14.2" rx="3"/><path d="M3.5 9.5h17M16 14.4h.01"/></svg><span id="storeBalance">$0.00</span></div><button id="storeTopup" class="store-topup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13.2 2.8-8 10.1h6l-.5 8.3 8.1-11h-6.1z"/></svg><span>Top up</span></button></div><div class="store-brand"><img class="store-logo" src="https://raw.githubusercontent.com/kald2007mess-cyber/UNITED-444-BOT/main/miniapp/logo.png/file_000000004fcc82439bf8de433633653e.png" alt="UNITED 444 logo"><div class="store-brandname">HI</div></div><div class="store-ad" aria-label="مساحة إعلانية"></div><div id="cats" class="chips store-cats"><button class="chip active" data-cat="all">ببجي</button><button class="chip" data-cat="freefire">فري فاير</button><button class="chip" data-cat="bloodstrike">بلود سترايك</button><button class="chip" data-cat="8bell">8Bell</button></div><div id="products" class="products"><div class="panel empty">جارٍ تحميل المنتجات…</div></div></section>
 <section id="orders" class="page"><div class="orders-head"><h1>الطلبات</h1><div class="sub">كل ما اشتريته وكيفية استخدامه</div></div><div id="orderList" class="panel"><div class="orderempty">جارٍ تحميل الطلبات…</div></div></section>
@@ -248,35 +280,37 @@ $("tap").onclick=renderTapChoices;
 document.querySelectorAll("[data-info]").forEach(b=>b.onclick=()=>modal(b.dataset.info,"<p>معلومات "+safe(b.dataset.info)+" الخاصة بمتجر UNITED 444.</p>"));
 const openTopup=()=>{
  const en=selectedLanguage==="English 🇬🇧",ru=selectedLanguage==="Русский 🇷🇺";
- const T=en?{title:"Top up store balance",intro:"Add funds to your UNITED 444 store balance.",before:"Before you top up",refund:"Top-ups cannot be refunded.",fee:"Withdrawals have a 6% fee.",network:"Withdrawals are paid in USDT via BEP20.",refund:"Top-ups are non-refundable.",amount:"Enter amount",choose:"Choose an amount or enter your own:",method:"Choose payment method",usdt:"USDT",networks:"TRON · BNB Chain · TON",binance:"Binance Pay",binanceDesc:"Pay using your Binance ID.",visa:"VISA",visaDesc:"Buy USDT with your bank card.",summary:"Order summary",currency:"Currency",credit:"Balance to be credited",submit:"Continue top up",cancel:"Cancel",notice:"Payment is added only after support confirms it."}:ru?{title:"Пополнить баланс магазина",intro:"Добавьте средства на баланс UNITED 444.",before:"Перед пополнением",refund:"Пополнения не возвращаются.",fee:"Комиссия за вывод — 6%.",network:"Вывод в USDT через BEP20.",refund:"Пополнения не возвращаются.",amount:"Сумма пополнения",choose:"Выберите сумму или введите свою:",method:"Способ оплаты",usdt:"USDT",networks:"TRON · BNB Chain · TON",binance:"Binance Pay",binanceDesc:"Оплата через Binance ID.",visa:"VISA",visaDesc:"Покупка USDT банковской картой.",summary:"Итог операции",currency:"Валюта",credit:"Будет зачислено",submit:"Продолжить",cancel:"Отмена",notice:"Зачисление после подтверждения поддержки."}:{title:"💳 شحن رصيد المتجر",intro:"أضف الأموال إلى رصيدك في متجر UNITED 444 واستخدمها لشراء المنتجات والخدمات.",before:"⚠️ قبل الشحن",refund:"عمليات الشحن غير قابلة للاسترداد.",fee:"يمكنك طلب سحب رصيدك لاحقًا مقابل رسوم 6%.",network:"يتم السحب بعملة USDT عبر شبكة BEP20.",refund:"عمليات الشحن غير قابلة للاسترداد.",amount:"💰 أدخل مبلغ الشحن",choose:"اختر مبلغًا أو أدخل المبلغ الذي تريده:",method:"اختر طريقة الدفع",usdt:"USDT",networks:"TRON · BNB Chain · TON",binance:"Binance Pay",binanceDesc:"الدفع باستخدام Binance ID.",visa:"VISA",visaDesc:"اشترِ USDT باستخدام بطاقتك البنكية.",summary:"ملخص العملية",currency:"العملة",credit:"الرصيد المضاف",submit:"🟢 متابعة الشحن",cancel:"إلغاء",notice:"لا تتم إضافة الرصيد إلا بعد تأكيد الدفع من الدعم."};
- modal("شحن الرصيد",
+ const T=en?{title:"Top up balance",intro:"1 USDT = $1. Funds go to your store balance.",before:"Before you top up",fee:"Money can be withdrawn only with a 6% fee.",network:"Withdrawals are paid in USDT on BEP20.",refund:"Top-ups are non-refundable (0% refund).",amount:"Amount",choose:"Type an amount or pick one below",method:"Payment method",usdt:"USDT",networks:"TRON · BNB Chain · TON",binance:"Binance Pay",binanceDesc:"Transfer by Binance ID, no network fee",visa:"VISA",visaDesc:"Buy USDT with a card, it lands on your balance",summary:"Summary",currency:"Payment method",credit:"Store balance credit",submit:"Top up",cancel:"Cancel",notice:"Your balance is updated only after the payment is verified."}:ru?{title:"Пополнить баланс",intro:"1 USDT = $1. Средства поступят на баланс магазина.",before:"Перед пополнением",fee:"Вывод средств доступен с комиссией 6%.",network:"Вывод в USDT через сеть BEP20.",refund:"Пополнения не возвращаются (возврат 0%).",amount:"Сумма",choose:"Введите сумму или выберите ниже",method:"Способ оплаты",usdt:"USDT",networks:"TRON · BNB Chain · TON",binance:"Binance Pay",binanceDesc:"Перевод по Binance ID без комиссии сети",visa:"VISA",visaDesc:"Купите USDT картой — средства поступят на баланс",summary:"Итого",currency:"Способ оплаты",credit:"Зачисление на баланс",submit:"Пополнить",cancel:"Отмена",notice:"Баланс обновится только после проверки платежа."}:{title:"شحن الرصيد",intro:"1 USDT = 1 دولار. تُضاف الأموال إلى رصيد متجرك.",before:"قبل الشحن",fee:"يمكن سحب الأموال مع رسوم 6% فقط.",network:"السحب بعملة USDT عبر شبكة BEP20.",refund:"عمليات الشحن غير قابلة للاسترداد (نسبة الاسترداد 0%).",amount:"المبلغ",choose:"أدخل المبلغ أو اختر أحد الخيارات أدناه",method:"طريقة الدفع",usdt:"USDT",networks:"TRON · BNB Chain · TON",binance:"Binance Pay",binanceDesc:"تحويل عبر Binance ID دون رسوم شبكة",visa:"VISA",visaDesc:"اشترِ USDT ببطاقتك وسيُضاف إلى رصيدك",summary:"الملخص",currency:"طريقة الدفع",credit:"المبلغ الذي سيُضاف للرصيد",submit:"شحن الرصيد",cancel:"إلغاء",notice:"يُحدّث رصيدك بعد التحقق من عملية الدفع فقط."};
+ const raw="https://raw.githubusercontent.com/kald2007mess-cyber/UNITED-444-BOT/";
+ const usdtLogo=raw+"9f1390580e3e399ccee526c5ac2e35914c108113/miniapp/logo.png/usdt.png";
+ const bscLogo=raw+"9f1390580e3e399ccee526c5ac2e35914c108113/miniapp/logo.png/bsc.webp";
+ const tronLogo=raw+"2318cc7bd9345a7ae67d29973b29adb95a8896af/miniapp/logo.png/tron.webp";
+ const networkBscLogo=raw+"2318cc7bd9345a7ae67d29973b29adb95a8896af/miniapp/logo.png/bsc.webp";
+ modal(T.title,
  '<div class="topup-intro">'+T.intro+'</div>'+
- '<div class="topup-rate"><span>1 USDT = 1 USD</span><span>✓</span></div>'+
- '<div class="topup-warning"><b>'+T.before+'</b><br>'+T.fee+'<br>'+T.network+'<br>'+T.refund+'</div>'+
+ '<div class="topup-warning"><b>'+T.before+'</b><div class="topup-rule">• '+T.fee+'</div><div class="topup-rule">• '+T.network+'</div><div class="topup-rule">• '+T.refund+'</div></div>'+
  '<div class="topup-label">'+T.amount+'</div>'+
- '<div class="topup-input-wrap"><span>$</span><input id="topupAmount" type="number" inputmode="decimal" min="1" max="100000" step="0.01" value="100"></div>'+
- '<div class="topup-intro">'+T.choose+'</div>'+
- '<div class="topup-presets">'+[5,10,25,50,100].map(n=>'<button type="button" class="topup-preset '+(n===100?'active':'')+'" data-amount="'+n+'">$'+n+'</button>').join('')+'</div>'+
+ '<div class="topup-input-wrap"><span>$</span><input id="topupAmount" type="number" inputmode="decimal" min="1" max="100000" step="0.01" value="10"></div>'+
+ '<div class="topup-intro topup-hint">'+T.choose+'</div>'+
+ '<div class="topup-presets">'+[5,10,25,50,100].map(n=>'<button type="button" class="topup-preset '+(n===10?'active':'')+'" data-amount="'+n+'">$'+n+'</button>').join('')+'</div>'+
  '<div class="topup-label">'+T.method+'</div>'+
  '<div class="topup-methods">'+
- '<button type="button" class="topup-method active" data-method="USDT"><span class="method-icon">₮</span><span class="method-copy"><b>'+T.usdt+'</b><small>'+T.networks+'</small></span><span class="method-check">✓</span></button>'+
- '<button type="button" class="topup-method" data-method="Binance Pay"><span class="method-icon">🟡</span><span class="method-copy"><b>'+T.binance+'</b><small>'+T.binanceDesc+'</small></span><span class="method-check"></span></button>'+
- '<button type="button" class="topup-method" data-method="VISA"><span class="method-icon">💳</span><span class="method-copy"><b>'+T.visa+'</b><small>'+T.visaDesc+'</small></span><span class="method-check"></span></button></div>'+
- '<div class="topup-label">'+T.summary+'</div><div class="topup-summary">'+
- '<div class="sumrow"><span>$</span><strong id="topupSum">$100</strong></div>'+
+ '<button type="button" class="topup-method active" data-method="USDT"><span class="method-icon method-logos"><img src="'+usdtLogo+'" alt="USDT"></span><span class="method-copy"><b>'+T.usdt+'</b><small class="network-line">'+T.networks+'<span class="network-logos"><img src="'+tronLogo+'" alt="TRON"><img src="'+networkBscLogo+'" alt="BNB Chain"></span></small></span><span class="method-check">✓</span></button>'+
+ '<button type="button" class="topup-method" data-method="Binance Pay"><span class="method-icon method-logos"><img src="'+bscLogo+'" alt="Binance Pay"></span><span class="method-copy"><b>'+T.binance+'</b><small>'+T.binanceDesc+'</small></span><span class="method-check"></span></button>'+
+ '<button type="button" class="topup-method" data-method="VISA"><span class="method-icon visa-icon">VISA</span><span class="method-copy"><b>'+T.visa+'</b><small>'+T.visaDesc+'</small></span><span class="method-check"></span></button></div>'+
+ '<div class="topup-summary"><div class="topup-summary-title">'+T.summary+'</div>'+
  '<div class="sumrow"><span>'+T.currency+'</span><strong id="topupCurrency">USDT</strong></div>'+
- '<div class="sumrow"><span>'+T.credit+'</span><strong id="topupCredit">100 USDT</strong></div></div>'+
- '<button type="button" class="topup-submit" id="topupContinue">'+T.submit+' — $100</button>'+
+ '<div class="sumrow"><span>'+T.credit+'</span><strong id="topupSum">$10</strong></div></div>'+
+ '<button type="button" class="topup-submit" id="topupContinue">'+T.submit+' — $10</button>'+
  '<button type="button" class="topup-cancel" id="topupCancel">'+T.cancel+'</button>'+
- '<p class="topup-intro">'+T.notice+'</p>');
+ '<p class="topup-footnote">'+T.notice+'</p>');
  $("modalbg").classList.add("topup-open");
- let amount=100,method="USDT";
+ let amount=10,method="USDT";
  const fmt=n=>Number(n).toFixed(2).replace(/\.00$/,"");
  const update=()=>{
   amount=Math.max(0,Number($("topupAmount").value)||0);
   $("topupSum").textContent="$"+fmt(amount);
   $("topupCurrency").textContent=method;
-  $("topupCredit").textContent=fmt(amount)+" USDT";
   $("topupContinue").textContent=T.submit+" — $"+fmt(amount);
   $("mbody").querySelectorAll("[data-amount]").forEach(b=>b.classList.toggle("active",Number(b.dataset.amount)===amount));
  };
