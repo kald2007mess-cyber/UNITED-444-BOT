@@ -18,8 +18,10 @@ const schema = [
 async function init(db) {
  for (const sql of schema) await db.prepare(sql).run();
  await db.prepare("ALTER TABLE users ADD COLUMN language_selected INTEGER NOT NULL DEFAULT 0").run().catch(()=>{});
+ await db.prepare("ALTER TABLE products ADD COLUMN delivery_text TEXT DEFAULT ''").run().catch(()=>{});
  await db.prepare("ALTER TABLE products ADD COLUMN image_url TEXT").run().catch(()=>{});
  await db.prepare("ALTER TABLE products ADD COLUMN image_file_id TEXT").run().catch(()=>{});
+ await db.prepare("ALTER TABLE orders ADD COLUMN quantity INTEGER NOT NULL DEFAULT 1").run().catch(()=>{});
 }
 async function isAdmin(env,uid) { return Boolean(env.ADMIN_ID) && Number(env.ADMIN_ID)===Number(uid); }
 const run = (db, sql, ...a) => db.prepare(sql).bind(...a).run();
