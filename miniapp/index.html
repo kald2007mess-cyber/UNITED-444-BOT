@@ -439,10 +439,13 @@ function product(id){
  let quantity=1,unitPrice=Number(p.price)||0;
  const desc=String(p.description||"").trim(),delivery=String(p.delivery_text||"").trim();
  const durationMatch=desc.match(/(?:المدة|مدة|duration)\s*[:：-]?\s*([^\n]+)/i);
- const duration=durationMatch?durationMatch[1].trim():"حسب وصف المنتج";
+ let duration=durationMatch?durationMatch[1].trim():"حسب وصف المنتج";
+ if(/^(?:أسبوع|اسبوع)$/i.test(duration))duration="7 أيام";
+ else if(/^week$/i.test(duration))duration="7 days";
  const details=desc.replace(/(?:المدة|مدة|duration)\s*[:：-]?\s*[^\n]+/i,"").trim();
  const image=p.image_url?'<img class="detail-image" src="'+safe(p.image_url)+'" alt="'+safe(p.category||"")+'">':'<div class="detail-image detail-image-empty">✦</div>';
- const categoryName=String(p.category||"منتجات UNITED 444");
+ const rawCategory=String(p.category||"");
+ const categoryName=/(?:pubg|ببجي)/i.test(rawCategory)?"PUBG MOBILE":rawCategory||"منتجات UNITED 444";
  const render=()=>{
   const total=unitPrice*quantity;
   $("quantityValue").textContent=String(quantity);
@@ -461,9 +464,9 @@ function product(id){
    '</div>'+
    '<div class="detail-section"><h4>الكمية</h4><div class="quantity-control"><button type="button" id="decreaseQty" aria-label="تقليل الكمية">−</button><strong id="quantityValue">1</strong><button type="button" id="increaseQty" aria-label="زيادة الكمية">+</button></div><small>يمكنك اختيار كمية من 1 إلى 99</small></div>'+
    '<div class="detail-section"><h4>ماذا ستحصل عليه؟</h4>'+
-    (details?'<p>'+safe(details)+'</p>':'<p>تحصل على '+safe(p.name)+' لمدة '+safe(duration)+'.</p>')+
-    (delivery?'<p>'+safe(delivery)+'</p>':'<p>يتم تسليم المنتج بعد تأكيد الطلب من الإدارة.</p>')+
-    '<p>تحقق من مدة الصلاحية الموضحة ضمن معلومات المنتج.</p></div>'+
+    '<p>'+safe(details||("منتج "+p.name+" لمدة "+duration+"."))+'</p>'+
+    '<p>'+safe(delivery||"تسليم المنتج بعد تأكيد الطلب.")+'</p>'+
+    '<p>تفاصيل واضحة عن صلاحية المنتج.</p></div>'+
    '<div class="detail-section"><h4>معلومات المنتج</h4>'+
     '<div class="detail-row"><span>اسم المنتج</span><b>'+safe(p.name)+'</b></div>'+
     '<div class="detail-row"><span>المدة</span><b>'+safe(duration)+'</b></div>'+
@@ -474,7 +477,7 @@ function product(id){
    '<div class="detail-total"><span>السعر النهائي</span><strong id="finalPrice">$'+unitPrice.toFixed(2)+'</strong></div>'+
    '<div class="detail-balance">رصيدك الحالي: $'+Number(state.balance||0).toFixed(2)+'</div>'+
    '<button class="buy detail-order" id="makeOrder">إنشاء الطلب</button>'+
-   '<p class="detail-footnote">تُعرض المعلومات الفعلية حسب بيانات المنتج التي يضيفها المدير.</p>'+
+   '<p class="detail-footnote">تُعرض المعلومات الفعلية حسب المنتج الذي يضيفه المدير.</p>'+
   '</div>');
  $("decreaseQty").onclick=()=>{if(quantity>1){quantity--;render()}};
  $("increaseQty").onclick=()=>{if(quantity<99){quantity++;render()}};
