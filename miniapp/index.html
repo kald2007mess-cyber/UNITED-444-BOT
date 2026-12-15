@@ -461,7 +461,7 @@ function product(id){
    '</div>'+
    '<div class="detail-section"><h4>الكمية</h4><div class="quantity-control"><button type="button" id="decreaseQty" aria-label="تقليل الكمية">−</button><strong id="quantityValue">1</strong><button type="button" id="increaseQty" aria-label="زيادة الكمية">+</button></div><small>يمكنك اختيار كمية من 1 إلى 99</small></div>'+
    '<div class="detail-section"><h4>ماذا ستحصل عليه؟</h4>'+
-    (details?'<p>'+safe(details)+'</p>':'<p>المنتج الموضح أعلاه وفق المعلومات التي أضافها مدير المتجر.</p>')+
+    (details?'<p>'+safe(details)+'</p>':'<p>تحصل على '+safe(p.name)+' لمدة '+safe(duration)+'.</p>')+
     (delivery?'<p>'+safe(delivery)+'</p>':'<p>يتم تسليم المنتج بعد تأكيد الطلب من الإدارة.</p>')+
     '<p>تحقق من مدة الصلاحية الموضحة ضمن معلومات المنتج.</p></div>'+
    '<div class="detail-section"><h4>معلومات المنتج</h4>'+
