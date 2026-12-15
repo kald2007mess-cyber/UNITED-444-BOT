@@ -6,7 +6,7 @@ async function tg(env, method, payload) {
   return j.result;
 }
 const schema = [
-"CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT, first_name TEXT, language TEXT NOT NULL DEFAULT 'ar', balance REAL NOT NULL DEFAULT 0, referred_by INTEGER, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
+"CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT, first_name TEXT, language TEXT NOT NULL DEFAULT 'ar', language_selected INTEGER NOT NULL DEFAULT 0, balance REAL NOT NULL DEFAULT 0, referred_by INTEGER, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
 "CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name_ar TEXT NOT NULL UNIQUE)",
 "CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY AUTOINCREMENT, category_id INTEGER, name TEXT NOT NULL, description TEXT DEFAULT '', price REAL NOT NULL, delivery_text TEXT DEFAULT '', active INTEGER DEFAULT 1, created_at TEXT DEFAULT CURRENT_TIMESTAMP)",
 "CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER NOT NULL, product_id INTEGER NOT NULL, quantity INTEGER NOT NULL DEFAULT 1, total REAL NOT NULL, status TEXT NOT NULL DEFAULT 'pending_payment', created_at TEXT DEFAULT CURRENT_TIMESTAMP, paid_at TEXT, delivered_at TEXT)",
@@ -17,6 +17,7 @@ const schema = [
 ];
 async function init(db) {
  for (const sql of schema) await db.prepare(sql).run();
+ await db.prepare("ALTER TABLE users ADD COLUMN language_selected INTEGER NOT NULL DEFAULT 0").run().catch(()=>{});
  await db.prepare("ALTER TABLE products ADD COLUMN image_url TEXT").run().catch(()=>{});
  await db.prepare("ALTER TABLE products ADD COLUMN image_file_id TEXT").run().catch(()=>{});
 }
@@ -213,10 +214,15 @@ async function update(u,env,db,origin) {
    if(keys[key]) text=t[keys[key]];
   }
  if(start) {
+  const selected=Number((await first(db,"SELECT language_selected FROM users WHERE id=?",from.id))?.language_selected||0)===1;
+  if(selected) {
+   if(!(await gate(env,from.id))) return sendStart(env,chat,t.gate,await subscriptionKeyboard(env,db));
+   return home(env,db,chat,from.id,appUrl);
+  }
   await sendStart(env,chat,T.ar.welcome,{inline_keyboard:[[{text:"العربية 🇩🇿",callback_data:"lang_ar",style:"primary"}],[{text:"English 🇬🇧",callback_data:"lang_en",style:"primary"}],[{text:"Русский 🇷🇺",callback_data:"lang_ru",style:"primary"}]]}); return;
  }
  if(/^lang_(ar|en|ru)$/.test(data)) {
-  L=data.slice(5); await run(db,"UPDATE users SET language=? WHERE id=?",L,from.id); t=T[L];
+  L=data.slice(5); await run(db,"UPDATE users SET language=?,language_selected=1 WHERE id=?",L,from.id); t=T[L];
   if(!(await gate(env,from.id))) { await send(env,chat,t.gate,await subscriptionKeyboard(env,db)); return; }
   await chooseShop(env,chat,L,db,from.id,appUrl); return;
  }
