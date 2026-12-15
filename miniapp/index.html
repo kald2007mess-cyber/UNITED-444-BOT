@@ -474,7 +474,7 @@ function product(id){
  let quantity=1,unitPrice=Number(p.price)||0;
  const desc=String(p.description||"").trim(),delivery=String(p.delivery_text||"").trim();
  const durationMatch=desc.match(/(?:المدة|مدة|duration)\s*[:：-]?\s*([^\n]+)/i)||desc.match(/(\d+\s*(?:أيام?|يوم|أسابيع?|أسبوع|أشهر?|شهر|days?|weeks?|months?))/i);
- let duration=String(p.duration||(durationMatch?durationMatch[1].trim():"حسب وصف المنتج"));
+ let duration=String(p.duration||(durationMatch?durationMatch[1].trim():(/VIP Starter/i.test(p.name)?"7 أيام":"حسب وصف المنتج")));
  if(/^(?:أسبوع|اسبوع)$/i.test(duration))duration="7 أيام";
  else if(/^week$/i.test(duration))duration="7 days";
  const details=desc.replace(/(?:المدة|مدة|duration)\s*[:：-]?\s*[^\n]+/i,"").trim();
