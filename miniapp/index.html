@@ -227,6 +227,67 @@ body{padding-bottom:92px}
 .topup-submit:active{transform:scale(1.035);box-shadow:0 0 0 6px #b34cff22}
 .topup-cancel{width:100%;border:1px solid #ffffff1c;border-radius:13px;background:#ffffff08;color:#ddd;padding:11px;margin-top:7px;font-size:13px}
 .topup-footnote{font-size:10px!important;text-align:center;margin:8px 0 0;color:#85818e!important}
+
+/* Top-up viewport fit + premium purple selection */
+#modalbg.topup-open{
+  position:fixed;inset:0;align-items:flex-start;justify-content:center;
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));
+  box-sizing:border-box;
+}
+#modalbg.topup-open .modal{
+  width:min(100%,520px);max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  height:auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  flex:0 0 auto;margin:auto;padding:18px 16px 16px;
+  border-radius:24px;border:1px solid #a65bfa88;
+  background:linear-gradient(155deg,#261638 0%,#19151f 44%,#14141b 100%);
+  box-shadow:0 18px 60px #000c,0 0 28px #9b42db20;
+  scrollbar-width:thin;scrollbar-color:#8950bd transparent;
+}
+#modalbg.topup-open #mclose{display:none}
+#modalbg.topup-open #mtitle{padding-bottom:10px;border-bottom:1px solid #ffffff12}
+#modalbg.topup-open .topup-warning,
+#modalbg.topup-open .topup-input-wrap,
+#modalbg.topup-open .topup-summary{box-shadow:0 5px 18px #0003}
+#modalbg.topup-open .topup-presets{gap:8px}
+#modalbg.topup-open .topup-preset{
+  min-height:42px;border:1px solid #8f72aa55;border-radius:12px;
+  background:linear-gradient(145deg,#ffffff0c,#ffffff04);
+  color:#ded5e9;font-weight:900;transition:background .16s,border-color .16s,box-shadow .16s,transform .16s;
+}
+#modalbg.topup-open .topup-preset.active{
+  border:1px solid #c084fc;background:linear-gradient(135deg,#7135b8,#a43be0);
+  color:#fff;box-shadow:0 0 0 2px #bb78f044,0 5px 17px #933bd966,inset 0 1px #ffffff35;
+  transform:translateY(-1px);
+}
+#modalbg.topup-open .topup-preset:focus-visible,
+#modalbg.topup-open .topup-method:focus-visible{outline:2px solid #d8a5ff;outline-offset:2px}
+#modalbg.topup-open .topup-method{
+  border:1px solid #ffffff24;background:linear-gradient(110deg,#ffffff09,#ffffff03);
+  transition:border-color .16s,background .16s,box-shadow .16s;
+}
+#modalbg.topup-open .topup-method.active{
+  border-color:#b875ff;background:linear-gradient(110deg,#8d3bd52b,#a64be711);
+  box-shadow:inset 0 0 0 1px #bd83ff55,0 4px 15px #8d3bd922;
+}
+#modalbg.topup-open .topup-input-wrap:focus-within{
+  border-color:#c084fc;box-shadow:0 0 0 3px #a855f733,0 5px 18px #0003;
+}
+@media(max-height:740px){
+  #modalbg.topup-open .modal{padding:14px 14px 12px}
+  #modalbg.topup-open #mtitle{font-size:19px;margin-top:0}
+  #modalbg.topup-open .topup-intro{margin:3px 0 7px;line-height:1.4}
+  #modalbg.topup-open .topup-warning{padding:8px 10px;margin:7px 0 9px}
+  #modalbg.topup-open .topup-label{margin:9px 2px 6px}
+  #modalbg.topup-open .topup-preset{min-height:36px;padding:7px 2px}
+  #modalbg.topup-open .topup-method{min-height:50px;padding:6px 9px}
+  #modalbg.topup-open .topup-method .method-icon{width:40px;height:40px;flex-basis:40px}
+  #modalbg.topup-open .topup-summary{margin:8px 0;padding:8px 10px}
+  #modalbg.topup-open .topup-submit{padding:11px}
+  #modalbg.topup-open .topup-cancel{padding:9px;margin-top:5px}
+  #modalbg.topup-open .topup-footnote{margin:5px 0 0}
+}
+
 </style></head><body><div id="app" data-tab="store">
 <section id="store" class="page active"><div class="store-walletbar"><div class="store-balance"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="5.5" width="18.4" height="14.2" rx="3"/><path d="M3.5 9.5h17M16 14.4h.01"/></svg><span id="storeBalance">$0.00</span></div><button id="storeTopup" class="store-topup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13.2 2.8-8 10.1h6l-.5 8.3 8.1-11h-6.1z"/></svg><span>Top up</span></button></div><div class="store-brand"><img class="store-logo" src="https://raw.githubusercontent.com/kald2007mess-cyber/UNITED-444-BOT/main/miniapp/logo.png/file_000000004fcc82439bf8de433633653e.png" alt="UNITED 444 logo"><div class="store-brandname">HI</div></div><div class="store-ad" aria-label="مساحة إعلانية"></div><div id="cats" class="chips store-cats"><button class="chip active" data-cat="all">ببجي</button><button class="chip" data-cat="freefire">فري فاير</button><button class="chip" data-cat="bloodstrike">بلود سترايك</button><button class="chip" data-cat="8bell">8Bell</button></div><div id="products" class="products"><div class="panel empty">جارٍ تحميل المنتجات…</div></div></section>
 <section id="orders" class="page"><div class="orders-head"><h1>الطلبات</h1><div class="sub">كل ما اشتريته وكيفية استخدامه</div></div><div id="orderList" class="panel"><div class="orderempty">جارٍ تحميل الطلبات…</div></div></section>
