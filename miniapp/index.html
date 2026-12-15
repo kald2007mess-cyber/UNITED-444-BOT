@@ -411,6 +411,7 @@ body{padding-bottom:92px}
 .problem-box p{margin:0 0 11px;color:#ffe0e4;font-size:12px;line-height:1.7;overflow-wrap:anywhere;white-space:pre-wrap}
 .copy-problem{border:1px solid #ff7581;background:#ff4d5e1c;color:#fff;border-radius:10px;padding:9px 13px;font:inherit;font-size:12px;font-weight:800}
 .problem-box.compact{margin:10px 0}
+.runtime-error-host{position:fixed;z-index:60;top:10px;left:12px;right:12px;max-width:560px;margin:0 auto}
 </style></head><body><div id="app" data-tab="store">
 <section id="store" class="page active"><div class="store-walletbar"><button type="button" id="storeBalanceButton" class="store-balance" aria-label="Open balance"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="5.5" width="18.4" height="14.2" rx="3"/><path d="M3.5 9.5h17M16 14.4h.01"/></svg><span id="storeBalance">$0.00</span></button><button id="storeTopup" class="store-topup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13.2 2.8-8 10.1h6l-.5 8.3 8.1-11h-6.1z"/></svg><span>Top up</span></button></div><div class="store-brand"><img class="store-logo" src="https://raw.githubusercontent.com/kald2007mess-cyber/UNITED-444-BOT/main/miniapp/logo.png/file_000000004fcc82439bf8de433633653e.png" alt="UNITED 444 logo"><div class="store-brandname" id="storeGreeting">HI</div></div><div class="store-ad" id="storeAd" aria-label="إعلانات الألعاب"><div class="ad-track" id="adTrack"></div><div class="ad-dots" id="adDots"></div></div><div id="cats" class="chips store-cats"><button class="chip active" data-cat="all">ببجي</button><button class="chip" data-cat="freefire">فري فاير</button><button class="chip" data-cat="bloodstrike">بلود سترايك</button><button class="chip" data-cat="8bell">8Bell</button></div><div id="products" class="products"><div class="panel empty">جارٍ تحميل المنتجات…</div></div></section>
 <section id="orders" class="page"><div class="orders-head"><h1>الطلبات</h1><div class="sub">كل ما اشتريته وكيفية استخدامه</div></div><div id="orderList" class="panel"><div class="orderempty">جارٍ تحميل الطلبات…</div></div></section>
@@ -441,6 +442,13 @@ document.addEventListener("click",async e=>{
   area.remove();
  }
 });
+function reportRuntimeError(reason){
+ let host=$("runtimeErrorHost");
+ if(!host){host=document.createElement("div");host.id="runtimeErrorHost";host.className="runtime-error-host";document.body.appendChild(host)}
+ host.innerHTML=problemBox(reason,"حدث خطأ أثناء تشغيل التطبيق");
+}
+window.addEventListener("error",e=>reportRuntimeError((e.message||"خطأ JavaScript غير معروف")+(e.filename?" · "+e.filename.split("/").pop():"")+(e.lineno?":"+e.lineno:"")));
+window.addEventListener("unhandledrejection",e=>reportRuntimeError(e.reason?.message||e.reason||"رفض غير معالج أثناء تشغيل التطبيق"));
 function toast(s){$("toast").textContent=translateText(s);$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2300)}
 function modal(t,h){$("mtitle").textContent=translateText(t);$("mbody").innerHTML=h;$("modalbg").classList.add("show")}
 function closeModal(){$("modalbg").classList.remove("show","topup-open")}$("mclose").onclick=closeModal;$("modalbg").onclick=e=>{if(e.target===$("modalbg"))closeModal()};
@@ -465,8 +473,8 @@ function product(id){
  let p=state.products.find(x=>Number(x.id)===id);if(!p)return;
  let quantity=1,unitPrice=Number(p.price)||0;
  const desc=String(p.description||"").trim(),delivery=String(p.delivery_text||"").trim();
- const durationMatch=desc.match(/(?:المدة|مدة|duration)\s*[:：-]?\s*([^\n]+)/i);
- let duration=durationMatch?durationMatch[1].trim():"حسب وصف المنتج";
+ const durationMatch=desc.match(/(?:المدة|مدة|duration)\s*[:：-]?\s*([^\n]+)/i)||desc.match(/(\d+\s*(?:أيام?|يوم|أسابيع?|أسبوع|أشهر?|شهر|days?|weeks?|months?))/i);
+ let duration=String(p.duration||(durationMatch?durationMatch[1].trim():"حسب وصف المنتج"));
  if(/^(?:أسبوع|اسبوع)$/i.test(duration))duration="7 أيام";
  else if(/^week$/i.test(duration))duration="7 days";
  const details=desc.replace(/(?:المدة|مدة|duration)\s*[:：-]?\s*[^\n]+/i,"").trim();
