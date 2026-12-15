@@ -369,6 +369,42 @@ body{padding-bottom:92px}
 #store .store-ad[data-game="8ball"] .ad-card{background:linear-gradient(115deg,#21183e,#6540a0 55%,#1b1730);--glow:#a978ff}
 #store .store-ad[data-game="oxide"] .ad-card{background:linear-gradient(115deg,#12372e,#18775e 55%,#10251f);--glow:#35e5a8}
 @media(max-width:390px){#store .store-ad{height:154px}#store .ad-card{padding:16px}#store .ad-title{font-size:20px}#store .ad-mark{width:72px;height:72px;font-size:40px;border-radius:20px}}
+
+/* Product details modal */
+.modalbg.show{overflow-y:auto;align-items:flex-end}
+.modal{max-height:92dvh;overflow-y:auto;overscroll-behavior:contain}
+.modal>h3{font-size:18px;margin:0 0 15px}
+.product-details{display:flex;flex-direction:column;gap:15px}
+.detail-hero{position:relative;border-radius:18px;overflow:hidden;background:linear-gradient(135deg,#14294c,#44275e)}
+.detail-image{display:block;width:100%;height:190px;object-fit:cover}
+.detail-image-empty{display:grid;place-items:center;color:#d7c7ff;font-size:54px}
+.detail-game{position:absolute;right:12px;bottom:12px;padding:7px 12px;border-radius:20px;background:#090d18c9;border:1px solid #ffffff30;color:#fff;font-size:12px;font-weight:800}
+.detail-title{font-size:20px;font-weight:900;color:#fff;margin-top:-4px}
+.detail-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.detail-summary>div{min-width:0;padding:11px 9px;background:#22232d;border:1px solid #ffffff12;border-radius:13px;display:flex;flex-direction:column;gap:6px}
+.detail-summary span,.detail-section small{font-size:11px;color:#9da2b2}
+.detail-summary b{font-size:12px;color:#f4f5fa;overflow-wrap:anywhere}
+.detail-section{padding:14px;background:#20212a;border:1px solid #ffffff12;border-radius:16px}
+.detail-section h4{font-size:14px;margin:0 0 11px;color:#fff}
+.detail-section p{font-size:13px;line-height:1.75;color:#c1c4cf;margin:7px 0}
+.detail-section ol{margin:0;padding-right:20px;color:#c1c4cf;font-size:13px;line-height:2}
+.quantity-control{display:flex;align-items:center;justify-content:center;gap:15px;margin:5px 0 8px}
+.quantity-control button{width:43px;height:43px;border:1px solid #ffffff20;border-radius:13px;background:linear-gradient(145deg,#344d78,#26334e);color:#fff;font-size:25px;font-weight:700}
+.quantity-control button:disabled{opacity:.35}
+.quantity-control strong{min-width:64px;text-align:center;padding:10px 15px;border-radius:12px;background:#11141e;border:1px solid #ffffff18;color:#fff;font-size:19px}
+.detail-section small{display:block;text-align:center}
+.detail-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #ffffff12;font-size:12px}
+.detail-row:last-child{border:0;padding-bottom:0}
+.detail-row span{color:#9da2b2}
+.detail-row b{color:#f0f1f6;text-align:left}
+.available-label{color:#68d6a0!important}
+.detail-total{display:flex;align-items:center;justify-content:space-between;padding:4px 3px}
+.detail-total span{font-size:14px;color:#c5c8d2;font-weight:700}
+.detail-total strong{font-size:25px;color:#fff;direction:ltr}
+.detail-balance{padding:13px 15px;border-radius:13px;background:#252631;color:#c2c5d0;font-size:13px}
+.detail-order{margin:0;padding:15px;font-size:15px;border-radius:15px}
+.detail-footnote{text-align:center!important;font-size:10px!important;color:#858b9d!important;margin:0!important}
+@media(min-width:600px){.modal{max-width:520px;margin:4vh auto;border-radius:25px;max-height:92dvh}.modalbg.show{align-items:center;justify-content:center}}
 </style></head><body><div id="app" data-tab="store">
 <section id="store" class="page active"><div class="store-walletbar"><button type="button" id="storeBalanceButton" class="store-balance" aria-label="Open balance"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.8" y="5.5" width="18.4" height="14.2" rx="3"/><path d="M3.5 9.5h17M16 14.4h.01"/></svg><span id="storeBalance">$0.00</span></button><button id="storeTopup" class="store-topup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13.2 2.8-8 10.1h6l-.5 8.3 8.1-11h-6.1z"/></svg><span>Top up</span></button></div><div class="store-brand"><img class="store-logo" src="https://raw.githubusercontent.com/kald2007mess-cyber/UNITED-444-BOT/main/miniapp/logo.png/file_000000004fcc82439bf8de433633653e.png" alt="UNITED 444 logo"><div class="store-brandname" id="storeGreeting">HI</div></div><div class="store-ad" id="storeAd" aria-label="إعلانات الألعاب"><div class="ad-track" id="adTrack"></div><div class="ad-dots" id="adDots"></div></div><div id="cats" class="chips store-cats"><button class="chip active" data-cat="all">ببجي</button><button class="chip" data-cat="freefire">فري فاير</button><button class="chip" data-cat="bloodstrike">بلود سترايك</button><button class="chip" data-cat="8bell">8Bell</button></div><div id="products" class="products"><div class="panel empty">جارٍ تحميل المنتجات…</div></div></section>
 <section id="orders" class="page"><div class="orders-head"><h1>الطلبات</h1><div class="sub">كل ما اشتريته وكيفية استخدامه</div></div><div id="orderList" class="panel"><div class="orderempty">جارٍ تحميل الطلبات…</div></div></section>
@@ -398,9 +434,61 @@ document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>tab(b.dataset.
 $("storeBalanceButton").onclick=()=>tab("balance");
 function initStoreAds(){const host=$("storeAd"),track=$("adTrack"),dots=$("adDots");if(!host||!track||!dots)return;const games=[{key:"pubg",title:"PUBG MOBILE",sub:"عروض ومنتجات ببجي",mark:"🎯",kicker:"UNITED 444 · GAME STORE"},{key:"freefire",title:"FREE FIRE",sub:"اكتشف منتجات فري فاير",mark:"🔥",kicker:"UNITED 444 · GAME STORE"},{key:"bloodstrike",title:"BLOOD STRIKE",sub:"عروض بلود سترايك",mark:"⚡",kicker:"UNITED 444 · GAME STORE"},{key:"8ball",title:"8 BALL",sub:"منتجات 8 Ball",mark:"🎱",kicker:"UNITED 444 · GAME STORE"},{key:"oxide",title:"OXIDE",sub:"عالم أوكسيد",mark:"☢️",kicker:"UNITED 444 · GAME STORE"}];let index=0,timer=0,startX=0;track.innerHTML=games.map((g,i)=>'<article class="ad-card '+(i===0?"active":"")+'" data-index="'+i+'"><div class="ad-copy"><div class="ad-kicker">'+g.kicker+'</div><div class="ad-title">'+g.title+'</div><div class="ad-sub">'+g.sub+'</div></div><div class="ad-mark">'+g.mark+'</div></article>').join("");dots.innerHTML=games.map((g,i)=>'<span class="ad-dot '+(i===0?"active":"")+'" data-index="'+i+'"></span>').join("");const show=n=>{index=(n+games.length)%games.length;track.querySelectorAll(".ad-card").forEach((el,i)=>{el.classList.toggle("active",i===index);el.style.transform=i===index?"translateX(0) scale(1)":i<index?"translateX(-24px) scale(.985)":"translateX(24px) scale(.985)"});dots.querySelectorAll(".ad-dot").forEach((el,i)=>el.classList.toggle("active",i===index));host.dataset.game=games[index].key};const restart=()=>{clearInterval(timer);timer=setInterval(()=>show(index+1),10000)};host.addEventListener("pointerdown",e=>{startX=e.clientX;host.setPointerCapture?.(e.pointerId)});host.addEventListener("pointerup",e=>{const dx=e.clientX-startX;if(Math.abs(dx)>35){show(index+(dx<0?1:-1));restart()}});host.addEventListener("pointercancel",()=>{startX=0});dots.querySelectorAll(".ad-dot").forEach((el)=>el.addEventListener("click",()=>{show(Number(el.dataset.index));restart()}));host.addEventListener("mouseenter",()=>clearInterval(timer));host.addEventListener("mouseleave",restart);show(0);restart()}
 function render(){const categories=[["oxide","أوكسيد"],["pubg","ببجي"],["freefire","فري فاير"],["bloodstrike","بلود سترايك"],["8ball","8 Ball"],["all","الكل"]];$("cats").innerHTML=categories.map(([key,label])=>'<button class="chip '+(category===key?"active":"")+'" data-cat="'+key+'">'+label+'</button>').join("");$("cats").querySelectorAll("button").forEach(b=>b.onclick=()=>{category=b.dataset.cat;render()});const matches=(p,key)=>{if(key==="all")return true;const c=String(p.category||"").toLowerCase().normalize("NFKC").replace(/[\s_-]/g,"");const aliases={oxide:["oxide","اكسيد","أوكسيد"],pubg:["pubg","ببجي"],freefire:["freefire","فريفاير"],bloodstrike:["bloodstrike","بلودسترايك"],"8ball":["8ball","8bell","8b","ثمانيةبول","8بل","8بيل"]};return(aliases[key]||[]).some(a=>c.includes(a))};let ps=state.products.filter(p=>matches(p,category));if(category==="all"){const seen=new Set();ps=ps.filter(p=>{const id=String(p.id??"");if(seen.has(id))return false;seen.add(id);return true});for(let i=ps.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[ps[i],ps[j]]=[ps[j],ps[i]]}}$("products").innerHTML=ps.length?ps.map(p=>'<article class="product"><div class="pimg">'+(p.image_url?'<img src="'+safe(p.image_url)+'">':'✦')+'</div><div class="pinfo"><div class="pname">'+safe(p.name)+'</div><div class="pdesc">'+safe(p.duration||p.description||"")+'</div><button class="buy price-buy" onclick="product('+Number(p.id)+')">'+Number(p.price).toFixed(2)+' $</button></div></article>').join(""):'<div class="panel empty" style="grid-column:1/-1">لا توجد منتجات متاحة حالياً.</div>';$("storeBalance").textContent="$"+Number(state.balance||0).toFixed(2)}
-function product(id){let p=state.products.find(x=>Number(x.id)===id);if(!p)return;modal(p.name,'<p>'+safe(p.description||"منتج رقمي من UNITED 444")+'</p><p style="font-size:22px;color:white;font-weight:850">'+Number(p.price).toFixed(2)+' USD</p><p>سيتم إنشاء طلب بانتظار تأكيد الدفع. لن يتم التسليم قبل تأكيد الدفع من الإدارة.</p><button class="buy" id="makeOrder">إنشاء الطلب</button>');$("makeOrder").onclick=async()=>{try{let r=await api("/api/orders",{method:"POST",body:JSON.stringify({product_id:id})});closeModal();toast("تم إنشاء الطلب #"+r.order_id);tab("orders")}catch(e){toast(e.message)}}}
+function product(id){
+ let p=state.products.find(x=>Number(x.id)===id);if(!p)return;
+ let quantity=1,unitPrice=Number(p.price)||0;
+ const desc=String(p.description||"").trim(),delivery=String(p.delivery_text||"").trim();
+ const durationMatch=desc.match(/(?:المدة|مدة|duration)\s*[:：-]?\s*([^\n]+)/i);
+ const duration=durationMatch?durationMatch[1].trim():"حسب وصف المنتج";
+ const details=desc.replace(/(?:المدة|مدة|duration)\s*[:：-]?\s*[^\n]+/i,"").trim();
+ const image=p.image_url?'<img class="detail-image" src="'+safe(p.image_url)+'" alt="'+safe(p.category||"")+'">':'<div class="detail-image detail-image-empty">✦</div>';
+ const categoryName=String(p.category||"منتجات UNITED 444");
+ const render=()=>{
+  const total=unitPrice*quantity;
+  $("quantityValue").textContent=String(quantity);
+  $("finalPrice").textContent="$"+total.toFixed(2);
+  $("decreaseQty").disabled=quantity<=1;
+  $("increaseQty").disabled=quantity>=99;
+ };
+ modal("تفاصيل المنتج",
+  '<div class="product-details">'+
+   '<div class="detail-hero">'+image+'<div class="detail-game">'+safe(categoryName)+'</div></div>'+
+   '<div class="detail-title">'+safe(p.name)+'</div>'+
+   '<div class="detail-summary">'+
+    '<div><span>العنوان</span><b>'+safe(p.name)+'</b></div>'+
+    '<div><span>المدة</span><b>'+safe(duration)+'</b></div>'+
+    '<div><span>السعر</span><b>$'+unitPrice.toFixed(2)+'</b></div>'+
+   '</div>'+
+   '<div class="detail-section"><h4>الكمية</h4><div class="quantity-control"><button type="button" id="decreaseQty" aria-label="تقليل الكمية">−</button><strong id="quantityValue">1</strong><button type="button" id="increaseQty" aria-label="زيادة الكمية">+</button></div><small>يمكنك اختيار كمية من 1 إلى 99</small></div>'+
+   '<div class="detail-section"><h4>ماذا ستحصل عليه؟</h4>'+
+    (details?'<p>'+safe(details)+'</p>':'<p>المنتج الموضح أعلاه وفق المعلومات التي أضافها مدير المتجر.</p>')+
+    (delivery?'<p>'+safe(delivery)+'</p>':'<p>يتم تسليم المنتج بعد تأكيد الطلب من الإدارة.</p>')+
+    '<p>تحقق من مدة الصلاحية الموضحة ضمن معلومات المنتج.</p></div>'+
+   '<div class="detail-section"><h4>معلومات المنتج</h4>'+
+    '<div class="detail-row"><span>اسم المنتج</span><b>'+safe(p.name)+'</b></div>'+
+    '<div class="detail-row"><span>المدة</span><b>'+safe(duration)+'</b></div>'+
+    '<div class="detail-row"><span>الحالة</span><b class="available-label">متوفر</b></div>'+
+    '<div class="detail-row"><span>طريقة التسليم</span><b>عبر الطلب</b></div></div>'+
+   '<div class="detail-section"><h4>طريقة الحصول عليه</h4>'+
+    '<ol><li>اضغط إنشاء الطلب.</li><li>راجع تفاصيل طلبك.</li><li>انتظر تأكيد الإدارة والتسليم.</li></ol></div>'+
+   '<div class="detail-total"><span>السعر النهائي</span><strong id="finalPrice">$'+unitPrice.toFixed(2)+'</strong></div>'+
+   '<div class="detail-balance">رصيدك الحالي: $'+Number(state.balance||0).toFixed(2)+'</div>'+
+   '<button class="buy detail-order" id="makeOrder">إنشاء الطلب</button>'+
+   '<p class="detail-footnote">تُعرض المعلومات الفعلية حسب بيانات المنتج التي يضيفها المدير.</p>'+
+  '</div>');
+ $("decreaseQty").onclick=()=>{if(quantity>1){quantity--;render()}};
+ $("increaseQty").onclick=()=>{if(quantity<99){quantity++;render()}};
+ render();
+ $("makeOrder").onclick=async()=>{
+  const button=$("makeOrder");button.disabled=true;button.textContent="جارٍ إنشاء الطلب…";
+  try{
+   let r=await api("/api/orders",{method:"POST",body:JSON.stringify({product_id:id,quantity})});
+   closeModal();toast("تم إنشاء الطلب #"+r.order_id);tab("orders");
+  }catch(e){button.disabled=false;button.textContent="إنشاء الطلب";toast(e.message)}
+ };
+}
 async function load(){try{let d=await api("/api/bootstrap");state={...state,...d};render();profile();$("balanceValue").textContent="$"+Number(state.balance||0).toFixed(2)}catch(e){$("products").innerHTML='<div class="panel empty" style="grid-column:1/-1">تعذر تحميل المتجر. افتح التطبيق من بوت UNITED 444.</div>'}}
-async function loadOrders(){try{let d=await api("/api/orders");state.orders=d.orders||[];$("orderList").innerHTML=state.orders.length?state.orders.map(o=>'<div class="row"><b>'+safe(o.name)+'</b><div class="muted">طلب #'+o.id+' · '+Number(o.total).toFixed(2)+' USD · '+safe(o.created_at||"")+'</div><span class="status">'+({pending_payment:"بانتظار الدفع",paid:"تم تأكيد الدفع",delivered:"تم التسليم"}[o.status]||safe(o.status))+'</span></div>').join(""):'<div class="orderempty">لا توجد طلبات حتى الآن</div>'}catch(e){$("orderList").innerHTML='<div class="orderempty">تعذر تحميل الطلبات</div>'}}
+async function loadOrders(){try{let d=await api("/api/orders");state.orders=d.orders||[];$("orderList").innerHTML=state.orders.length?state.orders.map(o=>'<div class="row"><b>'+safe(o.name)+'</b><div class="muted">طلب #'+o.id+' · الكمية: '+Number(o.quantity||1)+' · '+Number(o.total).toFixed(2)+' USD · '+safe(o.created_at||"")+'</div><span class="status">'+({pending_payment:"بانتظار الدفع",paid:"تم تأكيد الدفع",delivered:"تم التسليم"}[o.status]||safe(o.status))+'</span></div>').join(""):'<div class="orderempty">لا توجد طلبات حتى الآن</div>'}catch(e){$("orderList").innerHTML='<div class="orderempty">تعذر تحميل الطلبات</div>'}}
 async function loadBalance(){try{let d=await api("/api/bootstrap");state.balance=d.balance||0;state.transactions=d.transactions||[];$("balanceValue").textContent="$"+Number(state.balance).toFixed(2);$("payments").innerHTML=state.transactions.length?state.transactions.map(x=>'<div class="row">'+Number(x.amount).toFixed(2)+' USDT<div class="muted">'+safe(x.note||x.kind)+' · '+safe(x.created_at||"")+'</div></div>').join(""):'لا توجد مدفوعات حتى الآن'}catch(e){$("payments").textContent="تعذر تحميل الرصيد"}}
 function profile(){let u=state.user||{},tu=tg?.initDataUnsafe?.user||{},username=u.username||tu.username||u.first_name||tu.first_name||"UNITED 444";$("fullName").textContent=u.first_name||tu.first_name||"UNITED 444";$("username").textContent=username;$("storeGreeting").textContent="HI "+username;$("userId").textContent="ID "+(u.id||tu.id||"—");if(tu.photo_url){$("avatar").src=tu.photo_url;$("navAvatar").src=tu.photo_url}else if($("avatar").src){$("navAvatar").src=$("avatar").src}}
 $("copy").onclick=()=>{let id=String(state.user?.id||tg?.initDataUnsafe?.user?.id||"");if(id){navigator.clipboard?.writeText(id);toast("تم نسخ رقم الحساب")}};
